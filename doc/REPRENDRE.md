@@ -49,7 +49,9 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > le fond LHA ne sont pas touchés. Corriger = resynthèse. **Pour l'article** : la ligne SC-09 « Zero
 > security blocks » reste vraie, mais 1 transfert sur 64 échoue côté IOMMU — à dire ou à corriger.
 >
-> **Pas encore dans le `.tex`, pas encore commité.**
+> **Dans le `.tex`** : `article_jsa` @ `af2d0db`, poussé, en bleu (`\revb`). Nouvelles tables `tbl:pipe`
+> (§6.3.3) et `tbl:asos_scan` (§6.4.2), événement 6 dans `tbl:weights` : **la numérotation des tables a
+> glissé d'un ou deux**, les numéros cités plus bas dans ce fichier sont ceux d'avant.
 
 > ### 2026-09-19 (après-midi) — **SC11, TÉMOIN LÉGITIME DU BALAYAGE : l'étendue ne sépare plus**
 >
