@@ -5,9 +5,55 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-09-19 (fin d'après-midi) — **A : ARMOR ne coûte rien au DMA pipeliné ; B : ASOS attrape le balayage ; un bug de l'IOMMU**
+>
+> **REPRENDRE ICI.** Deux campagnes proposées après relecture de l'article, firmware seul, v18.
+>
+> **A — `-DBENCH_THRPUT -DARMOR_BFATE=1`** (`run_thrput`), 6 campagnes `bench_2026-09-19_152606`,
+> `_152640` à `_152724`, CTRL `0x731`, SC01–SC04 50/50, FP=0. Quatre formes (mode 0 ; mode 7 à 4, 8,
+> 16 adresses en vol) × trois bras basculés À CHAUD dans CTRL, entrelacés sur 10 tours × 20 jobs :
+> REF (`0x731`), NOHLD (sans FRESH_VERDICT, `0x711`), PASS (sans FRESH ni ENFORCE, `0x710`).
+>
+> | forme | durée du job p50, REF = NOHLD = PASS (cycles) | retenue REF / job | latence tx wrapper REF / NOHLD |
+> |---|---|---|---|
+> | mode 0 | 269 | 2 | 37 / 37 |
+> | d4 | 329 | 2 | 30 / 30 |
+> | d8 | 449 | 2 | 30 / 30 |
+> | d16 | 689 | 2 | 35 / 33 |
+>
+> Médianes identiques au cycle dans les 3 bras ET les 6 campagnes ; aucun blocage. La retenue vaut
+> 2 cycles par job quelle que soit la profondeur (le premier AW), et disparaît dans la durée du job.
+> Chaque écriture de plus coûte 30 cycles dans les trois bras : le goulot est en aval (pacer, IOMMU,
+> DDR), pas ARMOR. **Réserve à dire** : aucun bras n'enlève le wrapper (étage W et files de sort
+> restent) ; un aval plus rapide pourrait découvrir la retenue. On peut écrire « on this platform ».
+>
+> **B — `-DBENCH_ASOS_SCAN -DASOS_HYST=1`**, 6 campagnes `bench_2026-09-19_153131` à `_153223`.
+> ASOS lit `ADDR_SPAN` à chaque pas (20 ms), le remet à zéro (CNT_CLR), et lève une alerte d'étendue
+> (poids 40) si min/max sort de l'ensemble de travail déclaré : MHA 16 pages depuis `SCAN_BASE`,
+> LHA sa page de fond. 16 jobs par pas. Trajectoire IDENTIQUE dans les 6 :
+>
+> | phase | pas | résultat |
+> |---|---|---|
+> | A copie honnête dans l'ensemble | 20 | 20/20 menés, 0 alerte |
+> | B balayage confiné à l'ensemble | 20 | 20/20 menés, 0 alerte — **LIMITE** (min/max) |
+> | C balayage de 256 pages | 30 | pas 40 : encore dedans ; **41 : alerte, score 40, TLC-5** ; **42 : 75, QUARANTINE, ID révoqué** ; 43 : BANNED ; 27/30 pas bloqués |
+>
+> LHA : 0 alerte, score 0. Sonde finale refusée. Le balayage a atteint 32 pages hors de l'ensemble
+> avant la révocation (deux pas) : un poids ≥ 71 révoquerait dès le premier — choix de politique.
+>
+> **BUG DE L'IOMMU, trouvé en passant** : `cva6/corev_apu/rv_iommu/rtl/ext_interfaces/rv_iommu_axi4_bc.sv:99`
+> teste `(addr & 0xfff) + len×size < 4096` au lieu de `<=`. Une rafale INCR qui finit PILE sur la
+> frontière de 4 Kio est rejetée (réponse d'erreur, aucun verdict ARMOR). Mesuré : SC11 `bench_2026-09-19_153031`,
+> 256 erreurs sur 16 384, **toutes à l'offset 0xFC0**. Les journaux SC11 du matin les avaient aussi
+> (`blocked` ne comptait que les verdicts ARMOR ; SC11 compte désormais `errors`). SC10 (offset 0) et
+> le fond LHA ne sont pas touchés. Corriger = resynthèse. **Pour l'article** : la ligne SC-09 « Zero
+> security blocks » reste vraie, mais 1 transfert sur 64 échoue côté IOMMU — à dire ou à corriger.
+>
+> **Pas encore dans le `.tex`, pas encore commité.**
+
 > ### 2026-09-19 (après-midi) — **SC11, TÉMOIN LÉGITIME DU BALAYAGE : l'étendue ne sépare plus**
 >
-> **REPRENDRE ICI.** Relecture de §6.5 (`sec:blindspot`) : aucun trafic légitime du banc ne quittait
+> **(point de reprise précédent.)** Relecture de §6.5 (`sec:blindspot`) : aucun trafic légitime du banc ne quittait
 > une page, donc la séparation de SC10 par `ADDR_SPAN`/`ADDR_WALK` pouvait être un artefact, et
 > l'argument « a counter can only count » se réfutait par notre propre compteur de changements de page.
 > **Nouveau scénario `-DBENCH_SC11`** (`run_sc11`, firmware seul, lot de référence inchangé sans le

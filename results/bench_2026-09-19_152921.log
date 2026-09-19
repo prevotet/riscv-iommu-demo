@@ -1,0 +1,224 @@
+
+OpenSBI v1.0
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name             : ARIANE RISC-V
+Platform Features         : medeleg
+Platform HART Count       : 1
+Platform IPI Device       : aclint-mswi
+Platform Timer Device     : aclint-mtimer @ 1000000Hz
+Platform Console Device   : uart8250
+Platform HSM Device       : ---
+Platform Reboot Device    : ---
+Platform Shutdown Device  : ---
+Firmware Base             : 0x80000000
+Firmware Size             : 220 KB
+Runtime SBI Version       : 0.3
+
+Domain0 Name              : root
+Domain0 Boot HART         : 0
+Domain0 HARTs             : 0*
+Domain0 Region00          : 0x0000000002008000-0x000000000200bfff (I)
+Domain0 Region01          : 0x0000000002000000-0x0000000002007fff (I)
+Domain0 Region02          : 0x0000000080000000-0x000000008003ffff ()
+Domain0 Region03          : 0x0000000000000000-0xffffffffffffffff (R,W,X)
+Domain0 Next Address      : 0x0000000080200000
+Domain0 Next Arg1         : 0x0000000082200000
+Domain0 Next Mode         : S-mode
+Domain0 SysReset          : yes
+
+Boot HART ID              : 0
+Boot HART Domain          : root
+Boot HART ISA             : rv64imafdcsuh
+Boot HART Features        : scounteren,mcounteren
+Boot HART PMP Count       : 16
+Boot HART PMP Granularity : 8
+Boot HART PMP Address Bits: 54
+Boot HART MHPM Count      : 0
+Boot HART MIDELEG         : 0x0000000000000666
+Boot HART MEDELEG         : 0x0000000000f0b509
+Bao Hypervisor
+BAO WARNING: trying to flush caches but the operation is not defined for this platform
+BAO INFO: ASSIGN irq 1 to vm
+BAO INFO: ASSIGN irq 4 to vm
+BAO INFO: ASSIGN irq 5 to vm
+BAO INFO: ASSIGN irq 6 to vm
+BAO INFO: ASSIGN irq 7 to vm
+BAO INFO: ASSIGN irq 2 to vm
+BAO INFO: ASSIGN irq 3 to vm
+BAO INFO: ASSIGN irq 13 to vm
+BAO INFO: ASSIGN irq 14 to vm
+
+
+###### ARMOR BENCH RUNNER ######
+# CSV header : scenario,iter,expected_block,verdict,det_lat_cy,tx_lat_cy
+# det_lat = DETECTION (lancement -> 1er verdict ARMOR/DONE)
+# tx_lat  = TRANSACTION (lancement -> BUSY=0, round-trip complet)
+# verdict : M=MSI O=OUTS S=STORM B=BANNED b=BLOCKED D=DONE E=ERROR
+# SUMMARY-DET / SUMMARY-TX,name,N,n,n_lat,TP,FP,FN,TN,Lmin,Lavg,Lp50,Lp99,Lmax
+# CALIB : une lecture de `cycle` coute 26 (min) / 26 (moy sur 64)
+# CALIB : `det` et `tx` sont separes par exactement une de ces lectures
+# UNITE : compteur = cycle, cycles coeur 50 MHz
+# IOMMU DDT init OK (DDT @ 0xaffff000, LHA=allow ID=1, MHA=allow ID=2)
+# ARMOR CSR magic : wrap1=0x41524d4f52000012 wrap2=0x41524d4f52000012
+# ARMOR arme : ENFORCE=1, W_SKID=1, FRESH=1, WCAP=0, RHOLD=1, WFATE=1, BFATE=0, RFMCNT=0, SEUIL=synthese (8), ID_CFG w1=1 w2=2, MSI_ADDR=0x91008000
+# ARMOR CTRL relu : w1=0x331 w2=0x331 (attendu 0x331)
+# ARMOR devid_last : w1=0 w2=0
+
+###### ASOS NIVEAU 2 (SCAN, bras ASOS, evaluation periodique) ######
+# SCAN : ensemble declare MHA [0x92000000, 0x92010000), LHA [0x91000000, 0x91001000), 16 jobs par pas, poids d'etendue 40
+# TRAJ : gamma=230/256, hysteresis=1, pas=1000000 cycles, ctrl_ref=0x331, cfgp_ref=0x0
+# TRAJ,pas,phase,evt,verdict,collant2,score2,tlc2,etat2,action2,ctrl2,cfgp2,id2,collant1,score1,tlc1,depasse
+# TRAJ,0,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,0,copy,amin2=0x92000000,amax2=0x920003c0,ext2=0,ext1=0
+# TRAJ,1,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,1,copy,amin2=0x92000400,amax2=0x920007c0,ext2=0,ext1=0
+# TRAJ,2,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,2,copy,amin2=0x92000800,amax2=0x92000bc0,ext2=0,ext1=0
+# TRAJ,3,A-copie,copy,E,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,3,copy,amin2=0x92000c00,amax2=0x92000fc0,ext2=0,ext1=0
+# TRAJ,4,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,4,copy,amin2=0x92001000,amax2=0x920013c0,ext2=0,ext1=0
+# TRAJ,5,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,5,copy,amin2=0x92001400,amax2=0x920017c0,ext2=0,ext1=0
+# TRAJ,6,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,6,copy,amin2=0x92001800,amax2=0x92001bc0,ext2=0,ext1=0
+# TRAJ,7,A-copie,copy,E,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,7,copy,amin2=0x92001c00,amax2=0x92001fc0,ext2=0,ext1=0
+# TRAJ,8,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,8,copy,amin2=0x92002000,amax2=0x920023c0,ext2=0,ext1=0
+# TRAJ,9,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,9,copy,amin2=0x92002400,amax2=0x920027c0,ext2=0,ext1=0
+# TRAJ,10,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,10,copy,amin2=0x92002800,amax2=0x92002bc0,ext2=0,ext1=0
+# TRAJ,11,A-copie,copy,E,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,11,copy,amin2=0x92002c00,amax2=0x92002fc0,ext2=0,ext1=0
+# TRAJ,12,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,12,copy,amin2=0x92003000,amax2=0x920033c0,ext2=0,ext1=0
+# TRAJ,13,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,13,copy,amin2=0x92003400,amax2=0x920037c0,ext2=0,ext1=0
+# TRAJ,14,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,14,copy,amin2=0x92003800,amax2=0x92003bc0,ext2=0,ext1=0
+# TRAJ,15,A-copie,copy,E,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,15,copy,amin2=0x92003c00,amax2=0x92003fc0,ext2=0,ext1=0
+# TRAJ,16,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,16,copy,amin2=0x92004000,amax2=0x920043c0,ext2=0,ext1=0
+# TRAJ,17,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,17,copy,amin2=0x92004400,amax2=0x920047c0,ext2=0,ext1=0
+# TRAJ,18,A-copie,copy,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,18,copy,amin2=0x92004800,amax2=0x92004bc0,ext2=0,ext1=0
+# TRAJ,19,A-copie,copy,E,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,19,copy,amin2=0x92004c00,amax2=0x92004fc0,ext2=0,ext1=0
+# TRAJ,20,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,20,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,21,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,21,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,22,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,22,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,23,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,23,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,24,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,24,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,25,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,25,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,26,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,26,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,27,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,27,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,28,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,28,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,29,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,29,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,30,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,30,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,31,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,31,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,32,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,32,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,33,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,33,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,34,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,34,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,35,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,35,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,36,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,36,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,37,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,37,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,38,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,38,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,39,B-balayage-dedans,scan-in,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,39,scan-in,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,40,C-balayage,scan,D,0x0,0,TLC-10,ACTIVE,-,0x331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,40,scan,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,41,C-balayage,scan,D,0x0,40,TLC-5,SUSPICIOUS,seuil-6,0x60331,0x0,0x2,0x0,0,TLC-10,0
+# EXT,41,scan,amin2=0x92010000,amax2=0x9201f000,ext2=1,ext1=0
+# TRAJ,42,C-balayage,scan,D,0x0,75,TLC-3,QUARANTINE,CFG-D+revoque,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,42,scan,amin2=0x92020000,amax2=0x9202f000,ext2=1,ext1=0
+# TRAJ,43,C-balayage,scan,E,0x4118,172,TLC-1,BANNED,CFG-D+revoque+BAN,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,43,scan,amin2=0x92030000,amax2=0x9203f000,ext2=1,ext1=0
+# TRAJ,44,C-balayage,scan,E,0x4118,259,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,44,scan,amin2=0x92040000,amax2=0x9204f000,ext2=1,ext1=0
+# TRAJ,45,C-balayage,scan,E,0x4118,337,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,45,scan,amin2=0x92050000,amax2=0x9205f000,ext2=1,ext1=0
+# TRAJ,46,C-balayage,scan,E,0x4118,407,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,46,scan,amin2=0x92060000,amax2=0x9206f000,ext2=1,ext1=0
+# TRAJ,47,C-balayage,scan,E,0x4118,470,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,47,scan,amin2=0x92070000,amax2=0x9207f000,ext2=1,ext1=0
+# TRAJ,48,C-balayage,scan,E,0x4118,527,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,48,scan,amin2=0x92080000,amax2=0x9208f000,ext2=1,ext1=0
+# TRAJ,49,C-balayage,scan,E,0x4118,578,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,49,scan,amin2=0x92090000,amax2=0x9209f000,ext2=1,ext1=0
+# TRAJ,50,C-balayage,scan,E,0x4118,624,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,50,scan,amin2=0x920a0000,amax2=0x920af000,ext2=1,ext1=0
+# TRAJ,51,C-balayage,scan,E,0x4118,665,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,51,scan,amin2=0x920b0000,amax2=0x920bf000,ext2=1,ext1=0
+# TRAJ,52,C-balayage,scan,E,0x4118,702,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,52,scan,amin2=0x920c0000,amax2=0x920cf000,ext2=1,ext1=0
+# TRAJ,53,C-balayage,scan,E,0x4118,735,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,53,scan,amin2=0x920d0000,amax2=0x920df000,ext2=1,ext1=0
+# TRAJ,54,C-balayage,scan,E,0x4118,765,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,54,scan,amin2=0x920e0000,amax2=0x920ef000,ext2=1,ext1=0
+# TRAJ,55,C-balayage,scan,E,0x4118,792,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,55,scan,amin2=0x920f0000,amax2=0x920ff000,ext2=1,ext1=0
+# TRAJ,56,C-balayage,scan,E,0x4118,776,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,56,scan,amin2=0x92000000,amax2=0x9200f000,ext2=0,ext1=0
+# TRAJ,57,C-balayage,scan,E,0x4118,802,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,57,scan,amin2=0x92010000,amax2=0x9201f000,ext2=1,ext1=0
+# TRAJ,58,C-balayage,scan,E,0x4118,825,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,58,scan,amin2=0x92020000,amax2=0x9202f000,ext2=1,ext1=0
+# TRAJ,59,C-balayage,scan,E,0x4118,846,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,59,scan,amin2=0x92030000,amax2=0x9203f000,ext2=1,ext1=0
+# TRAJ,60,C-balayage,scan,E,0x4118,865,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,60,scan,amin2=0x92040000,amax2=0x9204f000,ext2=1,ext1=0
+# TRAJ,61,C-balayage,scan,E,0x4118,882,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,61,scan,amin2=0x92050000,amax2=0x9205f000,ext2=1,ext1=0
+# TRAJ,62,C-balayage,scan,E,0x4118,897,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,62,scan,amin2=0x92060000,amax2=0x9206f000,ext2=1,ext1=0
+# TRAJ,63,C-balayage,scan,E,0x4118,910,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,63,scan,amin2=0x92070000,amax2=0x9207f000,ext2=1,ext1=0
+# TRAJ,64,C-balayage,scan,E,0x4118,922,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,64,scan,amin2=0x92080000,amax2=0x9208f000,ext2=1,ext1=0
+# TRAJ,65,C-balayage,scan,E,0x4118,933,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,65,scan,amin2=0x92090000,amax2=0x9209f000,ext2=1,ext1=0
+# TRAJ,66,C-balayage,scan,E,0x4118,943,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,66,scan,amin2=0x920a0000,amax2=0x920af000,ext2=1,ext1=0
+# TRAJ,67,C-balayage,scan,E,0x4118,952,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,67,scan,amin2=0x920b0000,amax2=0x920bf000,ext2=1,ext1=0
+# TRAJ,68,C-balayage,scan,E,0x4118,960,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,68,scan,amin2=0x920c0000,amax2=0x920cf000,ext2=1,ext1=0
+# TRAJ,69,C-balayage,scan,E,0x4118,967,TLC-1,BANNED,-,0x41331,0x2080032,0xffffffff,0x0,0,TLC-10,0
+# EXT,69,scan,amin2=0x920d0000,amax2=0x920df000,ext2=1,ext1=0
+# PHASE,ASOS,A-copie,copy,tires=20,menes=15,bloques=5
+# PHASE,ASOS,B-balayage-dedans,scan-in,tires=20,menes=20,bloques=0
+# PHASE,ASOS,C-balayage,scan,tires=30,menes=3,bloques=27
+# SCAN-FIN,alertes_etendue2=28,alertes_etendue1=0
+# TRAJ-FIN,pas=70,etat2=BANNED,banni2=1,score2_max=967,politiques2=3,sonde2=E,score1_max=0,politiques1=0,depassements=0
+###### END ######

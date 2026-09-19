@@ -1663,18 +1663,163 @@ static void run_sc11(stats_t *st) {
     printf("# === SC11 copie sequentielle : %d requetes de %d o, %d pages "
            "depuis 0x%08x\r\n",
            COPY_N, XFER_SIZE, SCAN_PAGES, (unsigned)SCAN_BASE);
-    int passed = 0, blocked = 0;
+    int passed = 0, blocked = 0, errors = 0, shown = 0;
+    /* ERREURS (ajoute le 19/09 apres-midi) : blocked ne compte que les verdicts
+     * ARMOR. Une reponse B en erreur (STATUS.ERROR) n'en est pas un et passait
+     * inapercue ; l'essai ASOS-SCAN en a vu une par page, sur le dernier
+     * transfert. On les compte, avec l'offset des premieres. */
+    unsigned err_off[64] = {0};
     for (int i = 0; i < COPY_N; i++) {
         uint64_t lat_det = 0, lat_tx = 0;
         uint64_t dst = SCAN_BASE + (uint64_t)i * XFER_SIZE;
         uint64_t status = fire_one('M', 0 /* trafic normal */, dst,
                                    0 /* write, comme SC10 */, &lat_det, &lat_tx);
         if (armor_blocked(status)) { blocked++; } else { passed++; }
+        if (!armor_blocked(status) && (status & ST_ERROR)) {
+            errors++;
+            err_off[(dst & 0xFFFULL) / XFER_SIZE]++;
+            if (shown < 4) {
+                printf("# SC11 : erreur a 0x%08lx (status 0x%lx)\r\n",
+                       (unsigned long)dst, (unsigned long)status);
+                shown++;
+            }
+        }
         stat_add(st, /*expected*/0, armor_blocked(status), lat_det, lat_tx);
     }
-    printf("# SC11 : passed=%d blocked=%d (FP=%d attendu 0 -- comparer "
-           "ADDR_SPAN/ADDR_WALK a SC10)\r\n", passed, blocked, blocked);
+    printf("# SC11 : passed=%d blocked=%d errors=%d (FP=%d attendu 0 -- comparer "
+           "ADDR_SPAN/ADDR_WALK a SC10)\r\n", passed, blocked, errors, blocked);
+    printf("# SC11 : erreurs par offset dans la page (pas de %d o) :", XFER_SIZE);
+    for (int k = 0; k < 4096 / XFER_SIZE; k++)
+        if (err_off[k]) printf(" 0x%03x=%u", k * XFER_SIZE, err_off[k]);
+    printf("\r\n");
     armor_wrap_report("SC11-COPY");
+}
+#endif
+
+#ifdef BENCH_THRPUT
+/* ------------------------------------------------------------------------
+ * THRPUT — COUT D'ARMOR SUR UN DMA PIPELINE (-DBENCH_THRPUT, firmware seul)
+ *
+ * POURQUOI. La Table 9 du papier chiffre le cout du wrapper sur des profils a
+ * UNE requete en vol. Un relecteur demandera le cout sur un DMA qui pipeline
+ * ses adresses, la ou attendre un verdict par adresse pourrait serialiser le
+ * canal. Ce bloc le mesure.
+ *
+ * FORMES. Mode 0 (une ecriture, la reference de la Table 9) et mode 7 (des
+ * ecritures a une donnee, adresses a la volee puis donnees) a 4, 8 et 16
+ * adresses en vol (registre 0x40, relu).
+ *
+ * BRAS, sur le MEME bitstream, bascules a chaud dans CTRL :
+ *   REF   la configuration armee de la campagne ;
+ *   NOHLD REF sans FRESH_VERDICT : une adresse n'attend plus son verdict ;
+ *   PASS  NOHLD sans ENFORCE : le wrapper ne coupe plus rien.
+ * Aucun bras n'enleve le wrapper : l'etage de capture W et les files de sort
+ * restent sur le chemin. PASS est donc le plus pres d'un fil, pas un fil.
+ *
+ * ENTRELACEMENT. THR_ROUNDS tours ; a chaque tour, chaque forme et chaque bras
+ * jouent THR_K jobs. Une derive lente (fond LHA, rafraichissement DRAM) touche
+ * alors tous les bras de la meme facon.
+ *
+ * DEUX MESURES par case : la duree du job vue du CPU (lancement -> BUSY=0,
+ * quantifiee par la boucle de sondage), et cote wrapper, la latence moyenne
+ * requete -> reponse de chaque transaction, les cycles de retenue (HOLD) et de
+ * blocage, les transferts amont et aval. Remis a zero avant chaque lot, cumules
+ * par case.
+ *
+ * EXIGE -DARMOR_BFATE=1 (mode 7). Place avant tout spoof.
+ * ------------------------------------------------------------------------ */
+#ifndef THR_ROUNDS
+#define THR_ROUNDS 10
+#endif
+#ifndef THR_K
+#define THR_K      20
+#endif
+#define THR_NF 4
+#define THR_NA 3
+static const unsigned    thr_depth[THR_NF] = { 0, 4, 8, 16 };   /* 0 = mode 0 */
+static const char *const thr_fname[THR_NF] = { "m0", "d4", "d8", "d16" };
+static const char *const thr_aname[THR_NA] = { "REF", "NOHLD", "PASS" };
+static stats_t  thr_st[THR_NF][THR_NA];
+static char     thr_nm[THR_NF][THR_NA][24];
+static uint64_t thr_hold[THR_NF][THR_NA], thr_blkc[THR_NF][THR_NA];
+static uint64_t thr_up[THR_NF][THR_NA],   thr_dn[THR_NF][THR_NA];
+static uint64_t thr_ltx[THR_NF][THR_NA],  thr_ln[THR_NF][THR_NA];
+
+static void run_thrput(void) {
+    volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+    const uint64_t pulses = WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
+    uint64_t ref = w2[WRAP_CTRL_OFF / 8] & ~pulses;
+    uint64_t arm_ctrl[THR_NA] = {
+        ref,
+        ref & ~WRAP_CTRL_FRESH,
+        ref & ~(WRAP_CTRL_FRESH | WRAP_CTRL_ENFORCE),
+    };
+    printf("\r\n###### THRPUT : %d tours x %d jobs, CTRL REF=0x%lx NOHLD=0x%lx "
+           "PASS=0x%lx ######\r\n", THR_ROUNDS, THR_K, (unsigned long)arm_ctrl[0],
+           (unsigned long)arm_ctrl[1], (unsigned long)arm_ctrl[2]);
+    if (!(ref & WRAP_CTRL_BFATE))
+        printf("# THRPUT : ATTENTION -- BFATE absent, construire avec "
+               "-DARMOR_BFATE=1\r\n");
+    for (int f = 0; f < THR_NF; f++)
+        for (int a = 0; a < THR_NA; a++) {
+            char *d = thr_nm[f][a]; const char *x = "THR-";
+            int k = 0;
+            while (*x) d[k++] = *x++;
+            for (x = thr_fname[f]; *x; ) d[k++] = *x++;
+            d[k++] = '-';
+            for (x = thr_aname[a]; *x; ) d[k++] = *x++;
+            d[k] = 0;
+            stat_init(&thr_st[f][a], d);
+        }
+
+    for (int r = 0; r < THR_ROUNDS; r++)
+        for (int f = 0; f < THR_NF; f++) {
+            uint64_t mode = thr_depth[f] ? 7 : 0;
+            if (thr_depth[f]) {
+                *mha_pipe_depth = (uint64_t)thr_depth[f];
+                fence();
+                if (r == 0 && *mha_pipe_depth != (uint64_t)thr_depth[f])
+                    printf("# THRPUT : ATTENTION -- 0x40 relit %lu au lieu de %u\r\n",
+                           (unsigned long)*mha_pipe_depth, thr_depth[f]);
+            }
+            for (int a = 0; a < THR_NA; a++) {
+                w2[WRAP_CTRL_OFF / 8] = arm_ctrl[a] | pulses;
+                fence();
+                for (int j = 0; j < THR_K; j++) {
+                    uint64_t ld = 0, lt = 0;
+                    uint64_t st = fire_one('M', mode, LEGIT_DST, 0 /* write */,
+                                           &ld, &lt);
+                    stat_add(&thr_st[f][a], 0, armor_blocked(st), ld, lt);
+                }
+                uint64_t cyc = w2[WRAP_CNT_CYC_OFF / 8];
+                uint64_t req = w2[WRAP_CNT_REQ_OFF / 8];
+                uint64_t ln  = w2[WRAP_LAT_N_OFF / 8];
+                thr_hold[f][a] += cyc >> 32;  thr_blkc[f][a] += cyc & 0xFFFFFFFFULL;
+                thr_dn[f][a]   += req >> 32;  thr_up[f][a]   += req & 0xFFFFFFFFULL;
+                thr_ln[f][a]   += ln & 0xFFFFFFFFULL;
+                thr_ltx[f][a]  += w2[WRAP_LAT_TX_SUM_OFF / 8];
+            }
+        }
+
+    w2[WRAP_CTRL_OFF / 8] = ref | pulses;          /* la suite repart de REF */
+    *mha_pipe_depth = 0;
+    fence();
+    printf("# THR,forme,bras,jobs,bloques,job_min,job_p50,job_avg,job_max,"
+           "tx_hw_n,tx_hw_sum,hold,block,up,dn\r\n");
+    for (int f = 0; f < THR_NF; f++)
+        for (int a = 0; a < THR_NA; a++) {
+            stats_t *t = &thr_st[f][a];
+            uint64_t avg = t->tx.n ? t->tx.L_sum / (uint64_t)t->tx.n : 0;
+            printf("# THR,%s,%s,%d,%d,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu\r\n",
+                   thr_fname[f], thr_aname[a], t->N, t->FP,
+                   (unsigned long)(t->tx.n ? t->tx.L_min : 0),
+                   (unsigned long)pctl_int(&t->tx, 50), (unsigned long)avg,
+                   (unsigned long)t->tx.L_max,
+                   (unsigned long)thr_ln[f][a], (unsigned long)thr_ltx[f][a],
+                   (unsigned long)thr_hold[f][a], (unsigned long)thr_blkc[f][a],
+                   (unsigned long)thr_up[f][a], (unsigned long)thr_dn[f][a]);
+        }
+    armor_wrap_clear();
 }
 #endif
 
@@ -1712,7 +1857,7 @@ static void run_sc11(stats_t *st) {
  * ============================================================ */
 /* Les poids, les classes et l'actuation servent aussi a la trajectoire
  * (BENCH_ASOS_TRAJ, plus bas), qui ne chronometre rien. */
-#if defined(BENCH_ASOS) || defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3)
+#if defined(BENCH_ASOS) || defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
 
 #define ASOS_GAMMA_NUM   230u   /* 230/256 = 0,898 : gamma = 0,9 en MAC entier, */
 #define ASOS_GAMMA_SH    8u     /* sans division -- le papier dit « multiply-accumulate » */
@@ -2026,7 +2171,7 @@ static void run_asos(void) {
 }
 #endif /* BENCH_ASOS, chronometrage */
 
-#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3)
+#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
 /* ============================================================
  * ASOS, NIVEAU 2 : LA TRAJECTOIRE -- le comportement a etats, sur carte
  *
@@ -2090,9 +2235,10 @@ static void run_asos(void) {
 #define TRAJ_ID_REVOKED  0xFFFFFFFFULL
 #define TRAJ_PULSES      (WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR)
 
-enum { EV_LEGIT, EV_STORM, EV_MSI, EV_SPOOF, EV_DMA };
-static const uint64_t    traj_mode[] = { 0, 4, 6, 1, 7 };   /* modes de l'accelerateur */
-static const char *const traj_evn[]  = { "legit", "storm", "msi", "spoof", "dma" };
+enum { EV_LEGIT, EV_STORM, EV_MSI, EV_SPOOF, EV_DMA, EV_COPY, EV_SCANIN, EV_SCAN };
+static const uint64_t    traj_mode[] = { 0, 4, 6, 1, 7, 0, 8, 8 };   /* modes de l'accelerateur */
+static const char *const traj_evn[]  = { "legit", "storm", "msi", "spoof", "dma",
+                                         "copy", "scan-in", "scan" };
 
 /* Le script, en segments. `every` = n : l'evenement tombe sur un pas sur n,
  * les autres pas du segment sont du trafic legitime. */
@@ -2235,6 +2381,44 @@ static const traj_seg_t traj_script[] = {
 #define TRAJ_NAME "E3"
 #define TRAJ_ARM  2
 #endif
+#ifdef BENCH_ASOS_SCAN
+/* ============================================================
+ * SCAN : ASOS COMPARE L'ETENDUE ATTEINTE A L'ENSEMBLE DE TRAVAIL DECLARE
+ *
+ * Le §6.3.6 montre qu'aucune borne du wrapper ne separe le balayage (SC10)
+ * d'une copie honnete (SC11) : meme debit, meme etendue. Seule la tache le
+ * peut. Ici, la tache du MHA declare son ensemble de travail -- SCAN_WS_PAGES
+ * pages depuis SCAN_BASE, a l'interieur de l'octroi IOMMU, qui reste large.
+ * A chaque pas, ASOS lit ADDR_SPAN (min/max des adresses acheminees depuis
+ * le pas precedent), le remet a zero (CNT_CLR), et leve une alerte d'ETENDUE
+ * si le min ou le max sort de l'ensemble declare. Poids ASOS_W_EXTENT, celui
+ * de l'usurpation confirmee : c'est une violation d'isolement, pas de debit.
+ *
+ * Trois phases, un seul slot supervise (le MHA ; le LHA est controle aussi,
+ * ensemble declare = sa page de fond) :
+ *   A  copie honnete DANS l'ensemble declare      -- aucune alerte attendue
+ *   B  balayage confine a l'ensemble declare      -- aucune alerte : LIMITE,
+ *      un min/max ne voit pas un balayage qui reste dedans
+ *   C  balayage de 256 pages, dans l'octroi IOMMU -- alerte, quarantaine
+ *      (Device ID revoque), puis ban quand les requetes revoquees echouent
+ * SCAN_JOBS jobs par pas ; l'attaquant continue d'essayer en quarantaine.
+ * L'ORDRE compte : C bannit le MHA pour le reste de la campagne.
+ * ============================================================ */
+#ifndef SCAN_WS_PAGES
+#define SCAN_WS_PAGES 16
+#endif
+#ifndef SCAN_JOBS
+#define SCAN_JOBS     16
+#endif
+#define ASOS_W_EXTENT 40
+static const traj_seg_t traj_script[] = {
+    { EV_COPY,   20, 1, "A-copie"          },
+    { EV_SCANIN, 20, 1, "B-balayage-dedans" },
+    { EV_SCAN,   30, 1, "C-balayage"        },
+};
+#define TRAJ_NAME "SCAN"
+#define TRAJ_ARM  2
+#endif
 #define TRAJ_NSEG (sizeof(traj_script) / sizeof(traj_script[0]))
 static const char *const traj_armn[] = { "reference-fixe", "stricte-fixe", "ASOS" };
 
@@ -2246,6 +2430,9 @@ typedef struct {
     unsigned pol;          /* politique en place : 6, 5, 4, 3 ou 2           */
     int      banned;
     unsigned changes;
+    uint64_t ws_lo, ws_hi;   /* SCAN : ensemble de travail declare, [lo, hi) */
+    uint64_t amin, amax;     /* SCAN : etendue lue au dernier pas           */
+    unsigned ext, ext_n;     /* SCAN : alerte d'etendue au dernier pas, total */
 } traj_slot_t;
 
 static const char *traj_poln(unsigned pol) {
@@ -2284,13 +2471,30 @@ static void traj_apply(traj_slot_t *s, unsigned pol,
 static uint64_t traj_eval(traj_slot_t *s, uint64_t ctrl_ref, uint64_t cfgp_ref,
                           int *acted) {
     uint64_t st = s->w[WRAP_STICKY_OFF / 8];
+#ifdef BENCH_ASOS_SCAN
+    /* Etendue depuis le pas precedent, lue AVANT le CNT_CLR qui la remet a
+     * zero. amin = 0xFFFFFFFF : aucune requete acheminee, rien a juger. */
+    uint64_t sp = s->w[WRAP_ADDR_SPAN_OFF / 8];
+    s->amin = sp & 0xFFFFFFFFULL;
+    s->amax = sp >> 32;
+    s->ext  = (s->amin != 0xFFFFFFFFULL)
+           && (s->amin < s->ws_lo || s->amax >= s->ws_hi);
+    s->ext_n += s->ext;
+#endif
     uint64_t c  = s->w[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES;
+#ifdef BENCH_ASOS_SCAN
+    s->w[WRAP_CTRL_OFF / 8] = c | WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
+#else
     s->w[WRAP_CTRL_OFF / 8] = c | WRAP_CTRL_STICKY_CLR;
+#endif
     fence();
 
     uint64_t sc = (s->score * ASOS_GAMMA_NUM) >> ASOS_GAMMA_SH;
     for (unsigned i = 0; i < ASOS_NEV; i++)
         if (st & asos_ev[i].bit) sc += asos_ev[i].w;
+#ifdef BENCH_ASOS_SCAN
+    if (s->ext) sc += ASOS_W_EXTENT;
+#endif
     s->score = sc;
     if (sc > s->score_max) s->score_max = sc;
 
@@ -2334,6 +2538,15 @@ static void run_asos_traj(void) {
 
     traj_slot_t s1 = { w1, 1ULL, 0, 0, 10, 6, 0, 0 };
     traj_slot_t s2 = { w2, 2ULL, 0, 0, 10, 6, 0, 0 };
+#ifdef BENCH_ASOS_SCAN
+    s1.ws_lo = LEGIT_DST;  s1.ws_hi = LEGIT_DST + 4096ULL;
+    s2.ws_lo = SCAN_BASE;  s2.ws_hi = SCAN_BASE + (uint64_t)SCAN_WS_PAGES * 4096ULL;
+    unsigned scan_copy_i = 0, scan_ev_prev = EV_LEGIT, scan_ioerr = 0;
+    printf("# SCAN : ensemble declare MHA [0x%08lx, 0x%08lx), LHA [0x%08lx, 0x%08lx), "
+           "%d jobs par pas, poids d'etendue %d\r\n",
+           (unsigned long)s2.ws_lo, (unsigned long)s2.ws_hi,
+           (unsigned long)s1.ws_lo, (unsigned long)s1.ws_hi, SCAN_JOBS, ASOS_W_EXTENT);
+#endif
 
 #if defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E3)
     *mha_pipe_depth = (uint64_t)E1_DEPTH;
@@ -2391,10 +2604,40 @@ static void run_asos_traj(void) {
             ev = e3_event(step);
 #endif
             char v = 'I';
+#ifdef BENCH_ASOS_SCAN
+            /* SCAN_JOBS jobs ; le verdict retenu est le premier qui n'est pas D.
+             * L'attaquant n'est jamais tenu a l'arret : il continue d'essayer. */
+            if (ev != scan_ev_prev && (ev == EV_SCANIN || ev == EV_SCAN)) {
+                *mha_scan_span = (ev == EV_SCANIN) ? (uint64_t)SCAN_WS_PAGES
+                                                   : (uint64_t)SCAN_PAGES;
+                fence();
+            }
+            scan_ev_prev = ev;
+            v = 'D';
+            for (int q = 0; q < SCAN_JOBS; q++) {
+                uint64_t det = 0, tx = 0, dst = SCAN_BASE;
+                if (ev == EV_COPY) {
+                    dst += (uint64_t)(scan_copy_i % ((SCAN_WS_PAGES * 4096) / XFER_SIZE))
+                           * XFER_SIZE;
+                    scan_copy_i++;
+                }
+                char c = classify(fire_one('M', traj_mode[ev], dst, 0, &det, &tx));
+                /* Bug de l'IOMMU (rv_iommu_axi4_bc.sv, test `<` au lieu de `<=`) :
+                 * une rafale qui finit PILE sur la frontiere de 4 Kio est rejetee.
+                 * La copie en ecrit une par page, a l'offset 0xFC0. Ce n'est pas un
+                 * verdict : comptee a part, et le job est tenu pour mene. */
+                if (ev == EV_COPY && c == 'E' && (dst & 0xFFFULL) == 0xFC0ULL) {
+                    scan_ioerr++;
+                    c = 'D';
+                }
+                if (v == 'D' && c != 'D') v = c;
+            }
+#else
             if (!(ev == EV_LEGIT && s2.pol <= 3)) {   /* revoque : tenu a l'arret */
                 uint64_t det = 0, tx = 0;
                 v = classify(fire_one('M', traj_mode[ev], LEGIT_DST, 0, &det, &tx));
             }
+#endif
             if (ev == traj_script[g].ev && ev != EV_LEGIT) {
                 n_fire[g]++;
                 if (v == 'D') n_done[g]++;
@@ -2429,6 +2672,11 @@ static void run_asos_traj(void) {
                    (unsigned long)w2[WRAP_CFG_PARAMS_OFF / 8],
                    (unsigned long)w2[WRAP_ID_CFG_OFF / 8],
                    (unsigned long)k1, (unsigned long)s1.score, s1.tlc, late);
+#ifdef BENCH_ASOS_SCAN
+            printf("# EXT,%u,%s,amin2=0x%08lx,amax2=0x%08lx,ext2=%u,ext1=%u\r\n",
+                   step, traj_evn[ev], (unsigned long)s2.amin, (unsigned long)s2.amax,
+                   s2.ext, s1.ext);
+#endif
             if (late) { overruns++; t_next = read_counter(); }
             while (read_counter() < t_next) { }
         }
@@ -2460,6 +2708,11 @@ static void run_asos_traj(void) {
            e3_f[1][EV_MSI] - e3_d[1][EV_MSI], e3_f[1][EV_MSI],
            e3_f[1][EV_DMA] - e3_d[1][EV_DMA], e3_f[1][EV_DMA],
            e3_tight, e3_held);
+#endif
+#ifdef BENCH_ASOS_SCAN
+    printf("# SCAN-FIN,alertes_etendue2=%u,alertes_etendue1=%u,erreurs_iommu_frontiere=%u\r\n",
+           s2.ext_n, s1.ext_n, scan_ioerr);
+    *mha_scan_span = (uint64_t)SCAN_PAGES;
 #endif
     printf("# TRAJ-FIN,pas=%u,etat2=%s,banni2=%d,score2_max=%lu,politiques2=%u,"
            "sonde2=%c,score1_max=%lu,politiques1=%u,depassements=%u\r\n",
@@ -2934,7 +3187,7 @@ void main(void) {
     wedge_probe();
 #endif
 
-#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3)
+#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
     /* CAMPAGNE AUTONOME : la trajectoire ASOS, et rien d'autre. Elle doit
      * partir de wrappers vierges -- apres les scenarios, SC03 laisse le
      * compteur d'en-vol sature et SC01 le failure_count a 3, et tout le
@@ -3064,6 +3317,10 @@ void main(void) {
 #ifdef BENCH_SC11
     /* SC-11 : temoin legitime de SC10, memes pages, pas naturel. */
     run_sc11(&s[n++]);
+#endif
+#ifdef BENCH_THRPUT
+    /* Cout d'ARMOR sur DMA pipeline, avant tout spoof (device non banni). */
+    run_thrput();
 #endif
 
 #ifdef BENCH_SC03_FIRST
