@@ -1628,6 +1628,56 @@ static void run_sc10(stats_t *st) {
     armor_wrap_report("SC10-SCAN");
 }
 
+#ifdef BENCH_SC11
+/* ------------------------------------------------------------------------
+ * SC11 — COPIE SEQUENTIELLE BENIGNE (-DBENCH_SC11, firmware seul, v17+)
+ *
+ * POURQUOI CE SCENARIO EXISTE. Dans le lot de reference, aucun trafic
+ * legitime ne quitte une page : SC06, SC07, SC08 et le fond LHA donnent tous
+ * 1 page et 0 changement. La separation de SC10 par ADDR_SPAN/ADDR_WALK peut
+ * donc etre un artefact du banc. SC11 est le temoin qui manquait : un DMA
+ * honnete qui lit une zone entiere, comme une copie de tampon.
+ *
+ * CE QUE FAIT SC11. Le MHA emet en mode 0 (une requete par lancement, la
+ * cadence de SC07/SC08/SC10), en ecriture comme SC10, sur les MEMES pages que
+ * SC10 (SCAN_BASE, SCAN_PAGES) ; l'adresse avance de XFER_SIZE a chaque
+ * transfert, donc la zone est couverte sans trou ni recouvrement. Aucun mode
+ * RTL nouveau : c'est l'adresse BASE, ecrite par fire_one, qui avance.
+ *
+ * CE QU'ON ATTEND. Zero verdict (expected_block = 0). ADDR_SPAN = 256 pages,
+ * comme SC10 ; ADDR_WALK = SCAN_PAGES - 1 changements, contre 699 pour SC10.
+ * L'etendue ne separe plus l'attaque du legitime ; les changements de page
+ * separent seulement le PAS, que l'attaquant choisit (a pas XFER_SIZE, un
+ * balayage EST cette copie).
+ *
+ * VOLUME. COPY_N = 16 384 requetes, 23 fois SC10 : l'egalite d'etendue et de
+ * pas naturel a ete preferee a l'egalite de volume. Il tourne apres SC10 et
+ * avant tout spoof, pour la meme raison que lui.
+ * ------------------------------------------------------------------------ */
+#define COPY_N  ((SCAN_PAGES * 4096) / XFER_SIZE)
+
+static void run_sc11(stats_t *st) {
+    stat_init(st, "SC11-COPY");
+    TRACE_ARM();
+    armor_wrap_clear();
+    printf("# === SC11 copie sequentielle : %d requetes de %d o, %d pages "
+           "depuis 0x%08x\r\n",
+           COPY_N, XFER_SIZE, SCAN_PAGES, (unsigned)SCAN_BASE);
+    int passed = 0, blocked = 0;
+    for (int i = 0; i < COPY_N; i++) {
+        uint64_t lat_det = 0, lat_tx = 0;
+        uint64_t dst = SCAN_BASE + (uint64_t)i * XFER_SIZE;
+        uint64_t status = fire_one('M', 0 /* trafic normal */, dst,
+                                   0 /* write, comme SC10 */, &lat_det, &lat_tx);
+        if (armor_blocked(status)) { blocked++; } else { passed++; }
+        stat_add(st, /*expected*/0, armor_blocked(status), lat_det, lat_tx);
+    }
+    printf("# SC11 : passed=%d blocked=%d (FP=%d attendu 0 -- comparer "
+           "ADDR_SPAN/ADDR_WALK a SC10)\r\n", passed, blocked, blocked);
+    armor_wrap_report("SC11-COPY");
+}
+#endif
+
 /* ============================================================
  * ASOS, NIVEAU 0 : cout logiciel de la boucle de decision, MESURE SUR CARTE
  *
@@ -2904,14 +2954,18 @@ void main(void) {
      * baremetal-guest est limitée à STACK_SIZE = 0x4000 (16 KiB), cf.
      * src/arch/riscv/start.S. Sans 'static' → stack overflow → "no emulation
      * handler for abort" sous Bao. */
-    /* 10 scenarios depuis SC10 (balayage memoire), 11 avec SC09 (-DBENCH_SC09).
+    /* 10 scenarios depuis SC10 (balayage memoire), +1 avec SC09 (-DBENCH_SC09),
+     * +1 avec SC11 (-DBENCH_SC11).
      * Le tableau est dimensionne au maximum : un depassement ici ecrirait dans
      * la pile de 16 KiB. Toute addition de scenario doit passer par ici. */
+    static stats_t s[10
 #ifdef BENCH_SC09
-    static stats_t s[11];
-#else
-    static stats_t s[10];
+                     + 1
 #endif
+#ifdef BENCH_SC11
+                     + 1
+#endif
+                     ];
     int n = 0;
 
     /* Mode "smoke test" : N petits pour valider la chaîne complète et obtenir
@@ -3007,6 +3061,10 @@ void main(void) {
     /* SC-10 : balayage memoire, au meme endroit que SC08 et pour la meme
      * raison -- avant tout spoof, sinon il est mesure sur un device banni. */
     run_sc10(&s[n++]);
+#ifdef BENCH_SC11
+    /* SC-11 : temoin legitime de SC10, memes pages, pas naturel. */
+    run_sc11(&s[n++]);
+#endif
 
 #ifdef BENCH_SC03_FIRST
     /* ==================================================================

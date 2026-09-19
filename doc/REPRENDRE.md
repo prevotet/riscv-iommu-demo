@@ -5,9 +5,34 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-09-19 (après-midi) — **SC11, TÉMOIN LÉGITIME DU BALAYAGE : l'étendue ne sépare plus**
+>
+> **REPRENDRE ICI.** Relecture de §6.5 (`sec:blindspot`) : aucun trafic légitime du banc ne quittait
+> une page, donc la séparation de SC10 par `ADDR_SPAN`/`ADDR_WALK` pouvait être un artefact, et
+> l'argument « a counter can only count » se réfutait par notre propre compteur de changements de page.
+> **Nouveau scénario `-DBENCH_SC11`** (`run_sc11`, firmware seul, lot de référence inchangé sans le
+> drapeau) : copie séquentielle bénigne, mode 0, écriture, **mêmes 256 pages que SC10**, adresse
+> avancée de `XFER_SIZE` (64 o) par tir, 16 384 requêtes.
+>
+> **6 campagnes sur le v18, `-O0`, drapeaux de référence** (`bench_2026-09-19_143656` à `_143753`),
+> toutes `end=1`, CTRL `0x331`, SC01–SC04 à 50/50, FP=0 :
+>
+> | | requêtes | bloquées | reqmax | pages | chgts page | cycles/transfert (p50) |
+> |---|---|---|---|---|---|---|
+> | SC10 balayage | 700 | 0 | 1 | 256 | 699 | 269 |
+> | **SC11 copie** | **16 384** | **0** | **1** | **256** | **255** | **269** |
+>
+> Identique dans les six campagnes, sans une unité d'écart (`winact` SC11 : 16 216 à 16 299).
+> **Lecture pour l'article** : l'étendue est la même pour l'attaque et pour la copie honnête ; les
+> changements de page ne mesurent que le **pas**, que l'attaquant choisit (à pas 64 o, un balayage EST
+> cette copie). Aucune borne de wrapper ne tranche ; le discriminant est l'ensemble de travail attendu
+> dans le temps, donc ASOS. À porter en §6.5 à la passe suivante (hors passe en cours, protocole § 0) :
+> ligne SC11 dans `tbl:extent`, argument réécrit, l. 1232 au conditionnel, menace l. 360 justifiée.
+> Nommage article à fixer (SC10 → SC-08 ; SC11 → SC-09, libre dans le `.tex`).
+
 > ### 2026-09-19 (matin) — **`L_notify` ET `L_exit` EXPLIQUÉS ET DIVISÉS PAR 9 : la boucle du vPLIC de Bao**
 >
-> **REPRENDRE ICI.** Le délai « structurel » du 18/09 ne venait ni du RTL ni du cache : il venait de
+> **(point de reprise précédent.)** Le délai « structurel » du 18/09 ne venait ni du RTL ni du cache : il venait de
 > `vplic_next_pending()` (`bao-hypervisor/src/arch/riscv/vplic.c`). Cette fonction parcourt les
 > **1 025** identifiants possibles (`i <= PLIC_MAX_INTERRUPTS`), avec trois appels de bitmap par
 > tour, alors que le design a une quinzaine de sources. Coût d'un parcours : environ **14 600
