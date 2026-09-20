@@ -30,6 +30,20 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > **Seul écart mesuré** : 4 506 refus de l'IOMMU en fin de page (bug de frontière, offset 0xFC0),
 > ~9 par minute, comptés à part et sans effet sur le score.
 >
+> **REPRISE INSTRUMENTÉE (20/09 matin, 1 h) : LA MARGE EST MESURÉE, PLUS ARGUMENTÉE.**
+> R6 réécrite (cas c) : un zéro d'alerte ne vaut que si on dit de combien le trafic honnête reste
+> sous les bornes. `run_asos_long` lit désormais REQ_MAX (0x38[39:32]) et OUTS_MAX (0x40[39:32])
+> **à chaque pas, avant le CNT_CLR de `traj_eval`** : les maxima portent donc sur le job du pas.
+> `results/bench_2026-09-20_092611.log`, 60 min, 180 000 pas, `LONG_MIN=60`, mêmes drapeaux :
+> tout à zéro comme en 8 h, et **reqmax=1 pour une borne de 8, outsmax=1 pour une borne de 16**
+> (`cfgp=0x0` = valeurs de synthèse).
+>
+> **PIÈGE À DIRE DANS L'ARTICLE** : le 1 du DMA pipeliné tient au **mode de comptage de la
+> référence** (RFMCNT=0, fronts de poignée de main) : seize adresses consécutives ne font qu'un
+> front. Sous les politiques resserrées (RFMCNT=1, transferts), le même job compte 4. La marge
+> s'annonce donc AVEC le mode de comptage. L'en-vol de 1 vient, lui, du pacer aval (une écriture
+> présentée à la fois), pas d'ARMOR.
+>
 > **Pas encore dans le `.tex`.**
 
 > ### 2026-09-19 (fin d'après-midi) — **A : ARMOR ne coûte rien au DMA pipeliné ; B : ASOS attrape le balayage ; un bug de l'IOMMU**

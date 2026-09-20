@@ -2805,18 +2805,18 @@ static void run_asos_long(void) {
            (unsigned long)*mha_pipe_depth);
     printf("# LONG-MIN,minute,pas,simple=menes/tires,dma=menes/tires,copie=menes/tires,"
            "alertes2,alertes1,etendue2,etendue1,politiques2,politiques1,score2_max,"
-           "score1_max,pas_resserres2,refus_iommu,depassements\r\n");
+           "score1_max,pas_resserres2,refus_iommu,depassements,reqmax,outsmax\r\n");
 
     enum { K_SIMPLE, K_DMA, K_COPY };
     static const uint64_t kmode[3] = { 0, 7, 0 };
     unsigned copy_i = 0, step = 0;
     unsigned t_tir[3] = {0}, t_men[3] = {0}, t_al1 = 0, t_al2 = 0, t_ioerr = 0,
-             t_over = 0, t_tight = 0;
+             t_over = 0, t_tight = 0, t_rq = 0, t_ou = 0;
     uint64_t t_next = read_counter();
 
     for (unsigned m = 0; m < LONG_MIN; m++) {
         unsigned tir[3] = {0}, men[3] = {0}, al1 = 0, al2 = 0, ioerr = 0,
-                 over = 0, tight = 0;
+                 over = 0, tight = 0, rqmax = 0, oumax = 0;
         unsigned e1_0 = s1.ext_n, e2_0 = s2.ext_n, p1_0 = s1.changes, p2_0 = s2.changes;
         for (unsigned k = 0; k < LONG_STEPS_PER_MIN; k++, step++) {
             t_next += TRAJ_STEP_CY;
@@ -2835,6 +2835,16 @@ static void run_asos_long(void) {
             tir[kind]++;
             if (v == 'D') men[kind]++;
 
+            /* MARGE (R6-c) : pic d'occupation de fenetre et profondeur d'en-vol
+             * atteints par CE job. traj_eval remet les compteurs a zero a chaque
+             * pas, donc ces maxima portent sur le pas, pas sur la campagne. Ce
+             * sont eux qui disent de combien le trafic honnete reste sous les
+             * bornes : un zero d'alerte sans marge ne prouve rien. */
+            unsigned rq = (unsigned)((w2[WRAP_CNT_STORM_OFF / 8] >> 32) & 0xFFULL);
+            unsigned ou = (unsigned)((w2[WRAP_CNT_OUTS_OFF  / 8] >> 32) & 0xFFULL);
+            if (rq > rqmax) rqmax = rq;
+            if (ou > oumax) oumax = ou;
+
             int a1 = 0, a2 = 0;
             uint64_t k1 = traj_eval(&s1, ctrl_ref, cfgp_ref, &a1);
             uint64_t k2 = traj_eval(&s2, ctrl_ref, cfgp_ref, &a2);
@@ -2851,19 +2861,24 @@ static void run_asos_long(void) {
             if (read_counter() > t_next) { over++; t_next = read_counter(); }
             while (read_counter() < t_next) { }
         }
-        printf("# LONG-MIN,%u,%u,%u/%u,%u/%u,%u/%u,%u,%u,%u,%u,%u,%u,%lu,%lu,%u,%u,%u\r\n",
+        printf("# LONG-MIN,%u,%u,%u/%u,%u/%u,%u/%u,%u,%u,%u,%u,%u,%u,%lu,%lu,%u,%u,%u,%u,%u\r\n",
                m, step, men[0], tir[0], men[1], tir[1], men[2], tir[2], al2, al1,
                s2.ext_n - e2_0, s1.ext_n - e1_0, s2.changes - p2_0, s1.changes - p1_0,
-               (unsigned long)s2.score_max, (unsigned long)s1.score_max, tight, ioerr, over);
+               (unsigned long)s2.score_max, (unsigned long)s1.score_max, tight, ioerr, over,
+               rqmax, oumax);
         for (int q = 0; q < 3; q++) { t_tir[q] += tir[q]; t_men[q] += men[q]; }
         t_al1 += al1; t_al2 += al2; t_ioerr += ioerr; t_over += over; t_tight += tight;
+        if (rqmax > t_rq) t_rq = rqmax;
+        if (oumax > t_ou) t_ou = oumax;
     }
     printf("# LONG-FIN,minutes=%d,pas=%u,simple=%u/%u,dma=%u/%u,copie=%u/%u,alertes2=%u,"
            "alertes1=%u,etendue2=%u,etendue1=%u,politiques2=%u,politiques1=%u,"
-           "score2_max=%lu,score1_max=%lu,pas_resserres2=%u,refus_iommu=%u,depassements=%u\r\n",
+           "score2_max=%lu,score1_max=%lu,pas_resserres2=%u,refus_iommu=%u,depassements=%u,"
+           "reqmax=%u,outsmax=%u,cfgp=0x%lx\r\n",
            LONG_MIN, step, t_men[0], t_tir[0], t_men[1], t_tir[1], t_men[2], t_tir[2],
            t_al2, t_al1, s2.ext_n, s1.ext_n, s2.changes, s1.changes,
-           (unsigned long)s2.score_max, (unsigned long)s1.score_max, t_tight, t_ioerr, t_over);
+           (unsigned long)s2.score_max, (unsigned long)s1.score_max, t_tight, t_ioerr, t_over,
+           t_rq, t_ou, (unsigned long)w2[WRAP_CFG_PARAMS_OFF / 8]);
 
     *mha_pipe_depth = 0;
     w1[WRAP_ID_CFG_OFF / 8] = 1ULL;        w2[WRAP_ID_CFG_OFF / 8] = 2ULL;
