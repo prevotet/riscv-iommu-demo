@@ -44,7 +44,8 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > s'annonce donc AVEC le mode de comptage. L'en-vol de 1 vient, lui, du pacer aval (une écriture
 > présentée à la fois), pas d'ARMOR.
 >
-> **Pas encore dans le `.tex`.**
+> **Dans le `.tex`** : `article_jsa` @ `96718d4` (§6.4.2 « Long run » + table, §6.6, §6.3.2) puis le
+> commit de la marge mesurée. Table de D à deux colonnes : 8 h, et 1 h avec les pics.
 
 > ### 2026-09-19 (fin d'après-midi) — **A : ARMOR ne coûte rien au DMA pipeliné ; B : ASOS attrape le balayage ; un bug de l'IOMMU**
 >
