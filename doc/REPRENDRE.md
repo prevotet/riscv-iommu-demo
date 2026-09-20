@@ -5,9 +5,36 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-09-20 (nuit) — **CAMPAGNE D : 8 HEURES DE TRAFIC LÉGITIME, ZÉRO FAUSSE ALERTE**
+>
+> **REPRENDRE ICI.** `-DBENCH_ASOS_LONG -DASOS_HYST=1 -DARMOR_BFATE=1 -DLONG_MIN=480`, v18,
+> `results/bench_2026-09-19_171918.log` (une seule campagne, 559 lignes, `END` présent).
+> Lancée hors `campagne.sh` (son `timeout 300` coupe) : build identique, puis
+> `tools/capture_uart.sh -j opensbi/.../fw_payload.elf`. Drapeaux relus dans le DWARF avant départ.
+>
+> **Protocole** : un pas de 20 ms, un job honnête tiré au sort à chaque pas — écriture simple
+> (50 %), DMA pipeliné à profondeur 4 (30 %), copie dans l'ensemble de travail déclaré (20 %),
+> fond LHA continu, ASOS dans sa conception publiée (hystérésis + contrôle d'étendue, bornes de
+> référence). Tout écart est un faux positif.
+>
+> **`LONG-FIN` : 480 minutes, 1 440 000 pas** — simple 719 347/719 347, dma 432 226/432 226,
+> copie 288 427/288 427, **alertes2=0, alertes1=0, étendue2=0, étendue1=0, politiques2=0,
+> politiques1=0, score2_max=0, score1_max=0, pas_resserrés=0, dépassements=0**. Aucune ligne
+> `LONG-EVT`, aucune minute anormale sur les 480.
+>
+> **Pour l'article (R6)** : ne pas publier « zéro faux positif » mais une **borne** — 0 sur
+> 1 440 000 évaluations donne un taux inférieur à 3/1 440 000 par pas à 95 %, soit **moins de 0,4
+> fausse alerte par heure**. À porter en §6.4.2 (une ligne) et en §6.6 (la réserve « long-duration
+> workloads » tombe pour un seul slot, pas pour plusieurs).
+>
+> **Seul écart mesuré** : 4 506 refus de l'IOMMU en fin de page (bug de frontière, offset 0xFC0),
+> ~9 par minute, comptés à part et sans effet sur le score.
+>
+> **Pas encore dans le `.tex`.**
+
 > ### 2026-09-19 (fin d'après-midi) — **A : ARMOR ne coûte rien au DMA pipeliné ; B : ASOS attrape le balayage ; un bug de l'IOMMU**
 >
-> **REPRENDRE ICI.** Deux campagnes proposées après relecture de l'article, firmware seul, v18.
+> **(point de reprise précédent.)** Deux campagnes proposées après relecture de l'article, firmware seul, v18.
 >
 > **A — `-DBENCH_THRPUT -DARMOR_BFATE=1`** (`run_thrput`), 6 campagnes `bench_2026-09-19_152606`,
 > `_152640` à `_152724`, CTRL `0x731`, SC01–SC04 50/50, FP=0. Quatre formes (mode 0 ; mode 7 à 4, 8,

@@ -1857,7 +1857,7 @@ static void run_thrput(void) {
  * ============================================================ */
 /* Les poids, les classes et l'actuation servent aussi a la trajectoire
  * (BENCH_ASOS_TRAJ, plus bas), qui ne chronometre rien. */
-#if defined(BENCH_ASOS) || defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
+#if defined(BENCH_ASOS) || defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
 
 #define ASOS_GAMMA_NUM   230u   /* 230/256 = 0,898 : gamma = 0,9 en MAC entier, */
 #define ASOS_GAMMA_SH    8u     /* sans division -- le papier dit « multiply-accumulate » */
@@ -2171,7 +2171,7 @@ static void run_asos(void) {
 }
 #endif /* BENCH_ASOS, chronometrage */
 
-#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
+#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
 /* ============================================================
  * ASOS, NIVEAU 2 : LA TRAJECTOIRE -- le comportement a etats, sur carte
  *
@@ -2419,6 +2419,44 @@ static const traj_seg_t traj_script[] = {
 #define TRAJ_NAME "SCAN"
 #define TRAJ_ARM  2
 #endif
+#ifdef BENCH_ASOS_LONG
+/* ============================================================
+ * LONG : ASOS SOUS TRAFIC LEGITIME PENDANT DES HEURES (campagne D)
+ *
+ * Question : combien de fausses alertes, et combien de changements de
+ * politique, sur un trafic ENTIEREMENT honnete ? Tout ce qui s'ecarte de zero
+ * est un faux positif. Configuration publiee : hysteresis (-DASOS_HYST=1),
+ * controle d'etendue, bornes de reference.
+ *
+ * Un pas = 20 ms (TRAJ_STEP_CY). A chaque pas, le MHA joue UN job honnete tire
+ * au hasard (graine LONG_SEED) : 50 % ecriture simple vers LEGIT_DST, 30 % DMA
+ * pipeline a profondeur 4 (le motif legitime de E1), 20 % copie dans son
+ * ensemble de travail, SCAN_WS_PAGES pages depuis LEGIT_DST. Le fond LHA tourne
+ * en continu ; le LHA est controle contre sa page.
+ *
+ * Journal : une ligne LONG-MIN par minute (compteurs de la minute), une ligne
+ * LONG-EVT par pas ou une alerte est lue ou une politique change, et LONG-FIN.
+ * La ligne par minute tient aussi la capture en vie (silence tolere 120 s) et
+ * rend exploitable une campagne interrompue.
+ *
+ * Exige -DARMOR_BFATE=1 (mode 7). Les refus de l'IOMMU en fin de page (bug de
+ * frontiere, offset 0xFC0) sont comptes a part : ce ne sont pas des alertes.
+ * ============================================================ */
+#ifndef LONG_MIN
+#define LONG_MIN   480                 /* minutes : 8 h */
+#endif
+#ifndef LONG_SEED
+#define LONG_SEED  1u
+#endif
+#define LONG_STEPS_PER_MIN 3000u       /* 60 s / 20 ms */
+#ifndef SCAN_WS_PAGES
+#define SCAN_WS_PAGES 16
+#endif
+#define ASOS_W_EXTENT 40
+static const traj_seg_t traj_script[] = { { EV_LEGIT, 1, 1, "inutilise" } };
+#define TRAJ_NAME "LONG"
+#define TRAJ_ARM  2
+#endif
 #define TRAJ_NSEG (sizeof(traj_script) / sizeof(traj_script[0]))
 static const char *const traj_armn[] = { "reference-fixe", "stricte-fixe", "ASOS" };
 
@@ -2471,7 +2509,7 @@ static void traj_apply(traj_slot_t *s, unsigned pol,
 static uint64_t traj_eval(traj_slot_t *s, uint64_t ctrl_ref, uint64_t cfgp_ref,
                           int *acted) {
     uint64_t st = s->w[WRAP_STICKY_OFF / 8];
-#ifdef BENCH_ASOS_SCAN
+#if defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
     /* Etendue depuis le pas precedent, lue AVANT le CNT_CLR qui la remet a
      * zero. amin = 0xFFFFFFFF : aucune requete acheminee, rien a juger. */
     uint64_t sp = s->w[WRAP_ADDR_SPAN_OFF / 8];
@@ -2482,7 +2520,7 @@ static uint64_t traj_eval(traj_slot_t *s, uint64_t ctrl_ref, uint64_t cfgp_ref,
     s->ext_n += s->ext;
 #endif
     uint64_t c  = s->w[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES;
-#ifdef BENCH_ASOS_SCAN
+#if defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
     s->w[WRAP_CTRL_OFF / 8] = c | WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
 #else
     s->w[WRAP_CTRL_OFF / 8] = c | WRAP_CTRL_STICKY_CLR;
@@ -2492,7 +2530,7 @@ static uint64_t traj_eval(traj_slot_t *s, uint64_t ctrl_ref, uint64_t cfgp_ref,
     uint64_t sc = (s->score * ASOS_GAMMA_NUM) >> ASOS_GAMMA_SH;
     for (unsigned i = 0; i < ASOS_NEV; i++)
         if (st & asos_ev[i].bit) sc += asos_ev[i].w;
-#ifdef BENCH_ASOS_SCAN
+#if defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
     if (s->ext) sc += ASOS_W_EXTENT;
 #endif
     s->score = sc;
@@ -2728,6 +2766,112 @@ static void run_asos_traj(void) {
     w2[WRAP_CTRL_OFF / 8] = ctrl_ref;
     fence();
 }
+#ifdef BENCH_ASOS_LONG
+static uint32_t long_x;
+static uint32_t long_rand(void) {           /* xorshift32 */
+    long_x ^= long_x << 13; long_x ^= long_x >> 17; long_x ^= long_x << 5;
+    return long_x;
+}
+
+static void run_asos_long(void) {
+    volatile uint64_t *w1 = (volatile uint64_t *)WRAP1_BASE_ADDR;
+    volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+    printf("\r\n###### ASOS LONGUE DUREE (campagne D) : %d min, graine %u ######\r\n",
+           LONG_MIN, (unsigned)LONG_SEED);
+    if (WRAP_MAGIC_VERSION(w2[WRAP_MAGIC_OFF / 8]) < 18) {
+        printf("# LONG : ATTENTION -- bitstream anterieur au v18. Bloc ignore.\r\n");
+        return;
+    }
+    uint64_t ctrl_ref = w2[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES;
+    uint64_t cfgp_ref = w2[WRAP_CFG_PARAMS_OFF / 8];
+    if (!(ctrl_ref & WRAP_CTRL_BFATE))
+        printf("# LONG : ATTENTION -- BFATE absent, construire avec -DARMOR_BFATE=1\r\n");
+
+    traj_slot_t s1 = { w1, 1ULL, 0, 0, 10, 6, 0, 0 };
+    traj_slot_t s2 = { w2, 2ULL, 0, 0, 10, 6, 0, 0 };
+    s1.ws_lo = LEGIT_DST;  s1.ws_hi = LEGIT_DST + 4096ULL;
+    s2.ws_lo = LEGIT_DST;  s2.ws_hi = LEGIT_DST + (uint64_t)SCAN_WS_PAGES * 4096ULL;
+    *mha_pipe_depth = 4ULL;
+    long_x = (uint32_t)LONG_SEED * 2654435761u | 1u;
+
+    w1[WRAP_CTRL_OFF / 8] = (w1[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES) | TRAJ_PULSES;
+    w2[WRAP_CTRL_OFF / 8] = ctrl_ref | TRAJ_PULSES;
+    fence();
+    printf("# LONG : ctrl_ref=0x%lx cfgp_ref=0x%lx hysteresis=%d, ensemble MHA "
+           "[0x%08lx, 0x%08lx), LHA [0x%08lx, 0x%08lx), profondeur DMA %lu\r\n",
+           (unsigned long)ctrl_ref, (unsigned long)cfgp_ref, ASOS_HYST,
+           (unsigned long)s2.ws_lo, (unsigned long)s2.ws_hi,
+           (unsigned long)s1.ws_lo, (unsigned long)s1.ws_hi,
+           (unsigned long)*mha_pipe_depth);
+    printf("# LONG-MIN,minute,pas,simple=menes/tires,dma=menes/tires,copie=menes/tires,"
+           "alertes2,alertes1,etendue2,etendue1,politiques2,politiques1,score2_max,"
+           "score1_max,pas_resserres2,refus_iommu,depassements\r\n");
+
+    enum { K_SIMPLE, K_DMA, K_COPY };
+    static const uint64_t kmode[3] = { 0, 7, 0 };
+    unsigned copy_i = 0, step = 0;
+    unsigned t_tir[3] = {0}, t_men[3] = {0}, t_al1 = 0, t_al2 = 0, t_ioerr = 0,
+             t_over = 0, t_tight = 0;
+    uint64_t t_next = read_counter();
+
+    for (unsigned m = 0; m < LONG_MIN; m++) {
+        unsigned tir[3] = {0}, men[3] = {0}, al1 = 0, al2 = 0, ioerr = 0,
+                 over = 0, tight = 0;
+        unsigned e1_0 = s1.ext_n, e2_0 = s2.ext_n, p1_0 = s1.changes, p2_0 = s2.changes;
+        for (unsigned k = 0; k < LONG_STEPS_PER_MIN; k++, step++) {
+            t_next += TRAJ_STEP_CY;
+            unsigned r = long_rand() % 10u;
+            unsigned kind = (r < 5) ? K_SIMPLE : (r < 8) ? K_DMA : K_COPY;
+            uint64_t dst = LEGIT_DST;
+            if (kind == K_COPY) {
+                dst += (uint64_t)(copy_i % ((SCAN_WS_PAGES * 4096) / XFER_SIZE)) * XFER_SIZE;
+                copy_i++;
+            }
+            uint64_t det = 0, tx = 0;
+            char v = classify(fire_one('M', kmode[kind], dst, 0, &det, &tx));
+            if (kind == K_COPY && v == 'E' && (dst & 0xFFFULL) == 0xFC0ULL) {
+                ioerr++; v = 'D';
+            }
+            tir[kind]++;
+            if (v == 'D') men[kind]++;
+
+            int a1 = 0, a2 = 0;
+            uint64_t k1 = traj_eval(&s1, ctrl_ref, cfgp_ref, &a1);
+            uint64_t k2 = traj_eval(&s2, ctrl_ref, cfgp_ref, &a2);
+            int x1 = (k1 & ARMOR_ALERT_MASK) != 0, x2 = (k2 & ARMOR_ALERT_MASK) != 0;
+            al1 += x1; al2 += x2;
+            if (s2.pol < 6) tight++;
+            if (x1 || x2 || s1.ext || s2.ext || a1 || a2 || v != 'D')
+                printf("# LONG-EVT,%u,%s,%c,collant2=0x%lx,ext2=%u,score2=%lu,TLC-%u,%s,"
+                       "collant1=0x%lx,ext1=%u,score1=%lu,TLC-%u,%s\r\n",
+                       step, (kind == K_SIMPLE) ? "simple" : (kind == K_DMA) ? "dma" : "copie",
+                       v, (unsigned long)k2, s2.ext, (unsigned long)s2.score, s2.tlc,
+                       a2 ? traj_poln(s2.pol) : "-", (unsigned long)k1, s1.ext,
+                       (unsigned long)s1.score, s1.tlc, a1 ? traj_poln(s1.pol) : "-");
+            if (read_counter() > t_next) { over++; t_next = read_counter(); }
+            while (read_counter() < t_next) { }
+        }
+        printf("# LONG-MIN,%u,%u,%u/%u,%u/%u,%u/%u,%u,%u,%u,%u,%u,%u,%lu,%lu,%u,%u,%u\r\n",
+               m, step, men[0], tir[0], men[1], tir[1], men[2], tir[2], al2, al1,
+               s2.ext_n - e2_0, s1.ext_n - e1_0, s2.changes - p2_0, s1.changes - p1_0,
+               (unsigned long)s2.score_max, (unsigned long)s1.score_max, tight, ioerr, over);
+        for (int q = 0; q < 3; q++) { t_tir[q] += tir[q]; t_men[q] += men[q]; }
+        t_al1 += al1; t_al2 += al2; t_ioerr += ioerr; t_over += over; t_tight += tight;
+    }
+    printf("# LONG-FIN,minutes=%d,pas=%u,simple=%u/%u,dma=%u/%u,copie=%u/%u,alertes2=%u,"
+           "alertes1=%u,etendue2=%u,etendue1=%u,politiques2=%u,politiques1=%u,"
+           "score2_max=%lu,score1_max=%lu,pas_resserres2=%u,refus_iommu=%u,depassements=%u\r\n",
+           LONG_MIN, step, t_men[0], t_tir[0], t_men[1], t_tir[1], t_men[2], t_tir[2],
+           t_al2, t_al1, s2.ext_n, s1.ext_n, s2.changes, s1.changes,
+           (unsigned long)s2.score_max, (unsigned long)s1.score_max, t_tight, t_ioerr, t_over);
+
+    *mha_pipe_depth = 0;
+    w1[WRAP_ID_CFG_OFF / 8] = 1ULL;        w2[WRAP_ID_CFG_OFF / 8] = 2ULL;
+    w1[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref; w2[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;
+    w1[WRAP_CTRL_OFF / 8] = ctrl_ref;      w2[WRAP_CTRL_OFF / 8] = ctrl_ref;
+    fence();
+}
+#endif
 #endif /* BENCH_ASOS_TRAJ || BENCH_ASOS_E1 */
 #endif /* BENCH_ASOS || BENCH_ASOS_TRAJ || BENCH_ASOS_E1 */
 
@@ -3187,13 +3331,17 @@ void main(void) {
     wedge_probe();
 #endif
 
-#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN)
+#if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
     /* CAMPAGNE AUTONOME : la trajectoire ASOS, et rien d'autre. Elle doit
      * partir de wrappers vierges -- apres les scenarios, SC03 laisse le
      * compteur d'en-vol sature et SC01 le failure_count a 3, et tout le
      * script en heriterait. Fond LHA actif, comme dans la campagne. */
     lha_bg_start();
+#ifdef BENCH_ASOS_LONG
+    run_asos_long();
+#else
     run_asos_traj();
+#endif
     lha_bg_stop();
     printf("###### END ######\r\n");
     while (1) asm volatile("wfi");
