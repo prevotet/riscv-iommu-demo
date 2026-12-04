@@ -29,6 +29,14 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > (3) dans tbl:outsweep (septembre, v18), les lignes où le LHA expire pendant SC03 (8, 12, 16)
 > mélangent les deux régimes : le « 33 » de la ligne 8 est l'artefact, et 45–50 sous-estime.
 >
+> **05/12 — WP8 FAIT : coût d'un remappage IOMMU par job** (`-DBENCH_REMAP`, campagne autonome,
+> v19, fond LHA arrêté). Le guest monte une file de commandes (le pilote de Bao n'en a pas) et une
+> G-stage Sv39x4 pour le MHA (DID 2, GSCID 1). `results/mesures_2026-12-05_remap.csv`, 5 × -O0 et
+> 5 × -O2 (`OPT_LEVEL=2`), p50 en cycles, identiques d'une campagne à l'autre. Retenu dans §5.4 :
+> le -O2 — REMAP1 266, REMAP16 1 530, REMAP16G 699, HCALL 653, défaut d'IOTLB +63 (150 vs 87),
+> DECL 4, DECLMMIO 41. Témoins : HPM 0 défaut à chaud, 200/200 à froid ; page démappée → faute
+> (fqt +1, ERROR après ~380 k cycles) ; remappée → DONE ; 0 erreur de file.
+>
 > **05/12 — SC03 REMESURÉ (le défaut du LHA façonnait aussi l'attaque).** `-DBENCH_LHA_FRESH` relance
 > le fond seulement quand le LHA a expiré ; témoin `-DBENCH_LHA_GAPONLY` (même pause, sans relance)
 > → retour à Lp50 65 685 et aux timeouts : c'est l'état du générateur, pas la pause. Lot en **0x331**

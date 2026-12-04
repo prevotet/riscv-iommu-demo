@@ -1,0 +1,93 @@
+
+OpenSBI v1.0
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name             : ARIANE RISC-V
+Platform Features         : medeleg
+Platform HART Count       : 1
+Platform IPI Device       : aclint-mswi
+Platform Timer Device     : aclint-mtimer @ 1000000Hz
+Platform Console Device   : uart8250
+Platform HSM Device       : ---
+Platform Reboot Device    : ---
+Platform Shutdown Device  : ---
+Firmware Base             : 0x80000000
+Firmware Size             : 220 KB
+Runtime SBI Version       : 0.3
+
+Domain0 Name              : root
+Domain0 Boot HART         : 0
+Domain0 HARTs             : 0*
+Domain0 Region00          : 0x0000000002008000-0x000000000200bfff (I)
+Domain0 Region01          : 0x0000000002000000-0x0000000002007fff (I)
+Domain0 Region02          : 0x0000000080000000-0x000000008003ffff ()
+Domain0 Region03          : 0x0000000000000000-0xffffffffffffffff (R,W,X)
+Domain0 Next Address      : 0x0000000080200000
+Domain0 Next Arg1         : 0x0000000082200000
+Domain0 Next Mode         : S-mode
+Domain0 SysReset          : yes
+
+Boot HART ID              : 0
+Boot HART Domain          : root
+Boot HART ISA             : rv64imafdcsuh
+Boot HART Features        : scounteren,mcounteren
+Boot HART PMP Count       : 16
+Boot HART PMP Granularity : 8
+Boot HART PMP Address Bits: 54
+Boot HART MHPM Count      : 0
+Boot HART MIDELEG         : 0x0000000000000666
+Boot HART MEDELEG         : 0x0000000000f0b509
+Bao Hypervisor
+BAO WARNING: trying to flush caches but the operation is not defined for this platform
+BAO INFO: ASSIGN irq 1 to vm
+BAO INFO: ASSIGN irq 4 to vm
+BAO INFO: ASSIGN irq 5 to vm
+BAO INFO: ASSIGN irq 6 to vm
+BAO INFO: ASSIGN irq 7 to vm
+BAO INFO: ASSIGN irq 2 to vm
+BAO INFO: ASSIGN irq 3 to vm
+BAO INFO: ASSIGN irq 13 to vm
+BAO INFO: ASSIGN irq 14 to vm
+
+
+###### ARMOR BENCH RUNNER ######
+# CSV header : scenario,iter,expected_block,verdict,det_lat_cy,tx_lat_cy
+# det_lat = DETECTION (lancement -> 1er verdict ARMOR/DONE)
+# tx_lat  = TRANSACTION (lancement -> BUSY=0, round-trip complet)
+# verdict : M=MSI O=OUTS S=STORM B=BANNED b=BLOCKED D=DONE E=ERROR
+# SUMMARY-DET / SUMMARY-TX,name,N,n,n_lat,TP,FP,FN,TN,Lmin,Lavg,Lp50,Lp99,Lmax
+# CALIB : une lecture de `cycle` coute 26 (min) / 26 (moy sur 64)
+# CALIB : `det` et `tx` sont separes par exactement une de ces lectures
+# UNITE : compteur = cycle, cycles coeur 50 MHz
+# IOMMU DDT init OK (DDT @ 0xaffff000, LHA=allow ID=1, MHA=allow ID=2)
+# ARMOR CSR magic : wrap1=0x41524d4f52000012 wrap2=0x41524d4f52000012
+# ARMOR arme : ENFORCE=1, W_SKID=1, FRESH=1, WCAP=0, RHOLD=1, WFATE=1, BFATE=0, RFMCNT=0, SEUIL=synthese (8), ID_CFG w1=1 w2=2, MSI_ADDR=0x91008000
+# ARMOR CTRL relu : w1=0x331 w2=0x331 (attendu 0x331)
+# ARMOR devid_last : w1=0 w2=0
+
+###### REMAP : caps=0x1f860c20210 (Sv39x4 oui, HPM oui) cqcsr=0x0 fqcsr=0x10003 N=200, unite cycles coeur 50 MHz ######
+# REMAP file : cqb=0x2bff1807 cqcsr=0x10001 cqh=0
+# REMAP premier job traduit : status=0x2 tx=457
+# REMAP,JOBCHAUD,n=200,min=275,p50=275,moy=275,p99=275,max=275
+# REMAP,JOBCHAUD,hpm_tlbmiss=0,hpm_gwalk=0
+# REMAP,JOBFROID,n=200,min=329,p50=329,moy=329,p99=329,max=335
+# REMAP,JOBFROID,hpm_tlbmiss=200,hpm_gwalk=200
+# REMAP,REMAP1,n=200,min=798,p50=800,moy=801,p99=841,max=882
+# REMAP,REMAP16,n=200,min=6414,p50=6428,moy=6441,p99=6469,max=6663
+# REMAP,REMAP16G,n=200,min=3306,p50=3309,moy=3316,p99=3350,max=3369
+# REMAP,HCALL,n=200,min=702,p50=707,moy=713,p99=720,max=1846
+# REMAP,DECL,n=200,min=42,p50=50,moy=51,p99=58,max=73
+# REMAP,DECLMMIO,n=200,min=85,p50=95,moy=94,p99=95,max=95
+# REMAP erreurs de file : 0
+# REMAP,TEMOIN,page_mappee,status=0x2,tx=414
+BAO WARNING: RV IOMMU FQ: CAUSE: 21 | DID: 2 | iotval: 91020000 | iotval2: 91020000
+# REMAP,TEMOIN,page_demappee,status=0x6,tx=380343,fqt 0->1
+# REMAP,TEMOIN,page_remappee,status=0x2,tx=335
+###### END ######

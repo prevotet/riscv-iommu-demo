@@ -2025,6 +2025,278 @@ static void run_below(void) {
 }
 #endif /* BENCH_BELOW */
 
+#ifdef BENCH_REMAP
+/* ------------------------------------------------------------------------
+ * REMAP — COUT D'UN REMAPPAGE IOMMU PAR JOB (-DBENCH_REMAP, WP8, R1.5/R3.3)
+ *
+ * QUESTION. §5.4 oppose deux facons de restreindre un job a son ensemble de
+ * travail : resserrer le mappage IOMMU a chaque job, ou declarer la plage a
+ * ASOS. Combien coute la premiere, sur CETTE plate-forme ?
+ *
+ * MONTAGE. Le pilote IOMMU de Bao n'a pas de file de commandes (TODO dans
+ * rv_iommu_init) ; l'IP, si. Le guest, qui ecrit deja `ddtp`, monte ici :
+ *   - une file de commandes (256 entrees) ;
+ *   - une table G-stage Sv39x4 pour le MHA (DID 2, GSCID 1), identite sur
+ *     0x80000000-0xBFFFFFFF en pages de 2 Mio, sauf les 2 Mio de LEGIT_DST
+ *     en pages de 4 Kio -- comme le ferait Bao (iohgatp Sv39x4, fsc Bare) ;
+ *   - IODIR.INVAL_DDT DID 2 apres la bascule de son contexte.
+ * Le cache D de CVA6 est en ecriture directe (WT_DCACHE) : les PTE ecrites
+ * sont en DDR apres `fence`, l'IOMMU les relit par son propre port.
+ *
+ * MESURES, en cycles coeur, RM_N repetitions, fond LHA arrete :
+ *   JOBCHAUD  job MHA d'une lecture de 64 o, IOTLB chaude ;
+ *   JOBFROID  le meme, juste apres IOTINVAL.GVMA de sa page : un parcours ;
+ *   REMAP1    changer de page de job : PTE de l'ancienne a 0, PTE de la
+ *             nouvelle valide, IOTINVAL.GVMA(ancienne), IOFENCE.C, attente de
+ *             cqh == cqt (lu en MMIO, non cache) ;
+ *   REMAP16   la meme chose pour un ensemble de 16 pages (SCAN_WS_PAGES),
+ *             16 IOTINVAL adressees ;
+ *   REMAP16G  16 pages, une seule IOTINVAL.GVMA pour tout le GSCID ;
+ *   HCALL     aller-retour guest -> Bao -> guest (SBI base, version) : ce que
+ *             paierait une demande de remappage au minimum, en plus ;
+ *   DECL      ASOS : ecrire [lo, hi) du job dans son etat (deux stores ;
+ *             l'etat est en RAM, rien a ordonner vers un peripherique) ;
+ *   DECLMMIO  la meme declaration si elle etait un registre du wrapper :
+ *             ecriture MMIO + relecture.
+ * TEMOINS : compteurs HPM de l'IOMMU (defauts d'IOTLB, parcours G-stage),
+ * relus autour de JOBCHAUD et JOBFROID ; erreurs de cqcsr ; puis un job sur
+ * une page DEMAPPEE doit fauter, et repasser une fois la page remappee.
+ * ------------------------------------------------------------------------ */
+#define IOMMU_CAPS_OFF    (0x00ULL)
+#define IOMMU_CQB_OFF     (0x18ULL)
+#define IOMMU_CQH_OFF     (0x20ULL)
+#define IOMMU_CQT_OFF     (0x24ULL)
+#define IOMMU_FQT_OFF     (0x34ULL)
+#define IOMMU_CQCSR_OFF   (0x48ULL)
+#define IOMMU_FQCSR_OFF   (0x4CULL)
+#define IOMMU_CNTINH_OFF  (0x5CULL)
+#define IOMMU_HPMCTR_OFF  (0x68ULL)
+#define IOMMU_HPMEVT_OFF  (0x160ULL)
+
+#define RM_GROOT   (0xAFFC0000ULL)   /* 16 Kio, aligne sur 16 Kio */
+#define RM_L1      (0xAFFC4000ULL)
+#define RM_L0      (0xAFFC5000ULL)
+#define RM_CQ      (0xAFFC6000ULL)
+#define RM_DONE    (0xAFFC7000ULL)
+#define RM_CQ_N    256u
+#define RM_GSCID   1ULL
+#define RM_DID     2ULL
+#ifndef RM_N
+#define RM_N       200
+#endif
+#define RM_WS      16                /* pages d'un ensemble de travail */
+#define RM_LEAF    0xD7ULL           /* V R W U A D */
+#define RM_PTR     0x01ULL
+
+#define IOR32(o)   (*(volatile uint32_t *)(IOMMU_BASE_ADDR + (o)))
+#define IOR64(o)   (*(volatile uint64_t *)(IOMMU_BASE_ADDR + (o)))
+
+static uint32_t rm_tail;
+static unsigned rm_cmd_err;
+
+static void rm_cmd(uint64_t d0, uint64_t d1) {
+    volatile uint64_t *cq = (volatile uint64_t *)RM_CQ;
+    cq[2 * rm_tail] = d0;
+    cq[2 * rm_tail + 1] = d1;
+    rm_tail = (rm_tail + 1) & (RM_CQ_N - 1);
+}
+/* IOFENCE.C puis sonnette ; rend quand l'IOMMU a tout consomme. */
+static void rm_sync(void) {
+    rm_cmd(2ULL /* IOFENCE, func3 C */, 0);
+    fence();
+    IOR32(IOMMU_CQT_OFF) = rm_tail;
+    uint32_t to = 1000000;
+    while (IOR32(IOMMU_CQH_OFF) != rm_tail && --to) { }
+    uint32_t cs = IOR32(IOMMU_CQCSR_OFF);
+    if (!to || (cs & 0x700u)) {      /* cqmf, cmd_to, cmd_ill */
+        rm_cmd_err++;
+        if (rm_cmd_err <= 3)
+            printf("# REMAP ERREUR file : to=%u cqcsr=0x%x cqh=%u cqt=%u\r\n",
+                   (unsigned)to, cs, IOR32(IOMMU_CQH_OFF), rm_tail);
+    }
+}
+static inline uint64_t rm_gvma(uint64_t gpa) {   /* IOTINVAL.GVMA adressee */
+    (void)gpa;
+    return 1ULL | (1ULL << 7) | (1ULL << 10) | (1ULL << 33) | (RM_GSCID << 44);
+}
+static inline uint64_t rm_gvma_all(void) {
+    return 1ULL | (1ULL << 7) | (1ULL << 33) | (RM_GSCID << 44);
+}
+static inline void rm_inval_page(uint64_t gpa) { rm_cmd(rm_gvma(gpa), gpa >> 2); }
+
+static volatile uint64_t *rm_l0 = (volatile uint64_t *)RM_L0;
+static inline uint64_t rm_pte(uint64_t pa) { return ((pa >> 12) << 10) | RM_LEAF; }
+static inline unsigned rm_idx(uint64_t pa) { return (unsigned)((pa >> 12) & 511); }
+
+static uint64_t rm_hpm(int i) { return IOR64(IOMMU_HPMCTR_OFF + 8 * i); }
+
+static void rm_stats(const char *name, uint64_t *v, int n) {
+    for (int i = 1; i < n; i++) {                     /* tri par insertion */
+        uint64_t x = v[i]; int j = i - 1;
+        while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; j--; }
+        v[j + 1] = x;
+    }
+    uint64_t s = 0;
+    for (int i = 0; i < n; i++) s += v[i];
+    printf("# REMAP,%s,n=%d,min=%lu,p50=%lu,moy=%lu,p99=%lu,max=%lu\r\n", name, n,
+           (unsigned long)v[0], (unsigned long)v[n / 2], (unsigned long)(s / n),
+           (unsigned long)v[(n * 99) / 100], (unsigned long)v[n - 1]);
+}
+
+static volatile struct { uint64_t lo, hi; } rm_ws;   /* etat ASOS du job */
+
+static void run_remap(void) {
+    static uint64_t v[RM_N];
+    uint64_t caps = IOR64(IOMMU_CAPS_OFF);
+    printf("\r\n###### REMAP : caps=0x%lx (Sv39x4 %s, HPM %s) cqcsr=0x%x fqcsr=0x%x "
+           "N=%d, unite %s ######\r\n", (unsigned long)caps,
+           (caps >> 17) & 1 ? "oui" : "NON", (caps >> 30) & 1 ? "oui" : "NON",
+           IOR32(IOMMU_CQCSR_OFF), IOR32(IOMMU_FQCSR_OFF), RM_N, BENCH_COUNTER_UNIT);
+
+    /* 1. Table G-stage : racine[2] -> L1 (2 Mio) ; L1[LEGIT_DST] -> L0 (4 Kio). */
+    volatile uint64_t *root = (volatile uint64_t *)RM_GROOT;
+    volatile uint64_t *l1 = (volatile uint64_t *)RM_L1;
+    for (int i = 0; i < 2048; i++) root[i] = 0;
+    root[2] = ((RM_L1 >> 12) << 10) | RM_PTR;
+    for (int i = 0; i < 512; i++)
+        l1[i] = (((0x80000000ULL + ((uint64_t)i << 21)) >> 12) << 10) | RM_LEAF;
+    uint64_t blk = LEGIT_DST & ~0x1FFFFFULL;
+    l1[(LEGIT_DST >> 21) & 511] = ((RM_L0 >> 12) << 10) | RM_PTR;
+    for (int i = 0; i < 512; i++) rm_l0[i] = rm_pte(blk + ((uint64_t)i << 12));
+    fence();
+
+    /* 2. File de commandes : 256 entrees (LOG2SZ-1 = 7), cqen. */
+    IOR32(IOMMU_CQCSR_OFF) = 0;
+    { uint32_t to = 100000; while ((IOR32(IOMMU_CQCSR_OFF) >> 16) & 1 && --to) { } }
+    IOR64(IOMMU_CQB_OFF) = ((RM_CQ >> 2) & ~0x3FFULL) | 7ULL;
+    IOR32(IOMMU_CQT_OFF) = 0;
+    rm_tail = 0;
+    IOR32(IOMMU_CQCSR_OFF) = 1u;
+    { uint32_t to = 100000; while (!((IOR32(IOMMU_CQCSR_OFF) >> 16) & 1) && --to) { } }
+    printf("# REMAP file : cqb=0x%lx cqcsr=0x%x cqh=%u\r\n",
+           (unsigned long)IOR64(IOMMU_CQB_OFF), IOR32(IOMMU_CQCSR_OFF), IOR32(IOMMU_CQH_OFF));
+
+    /* 3. Contexte du MHA : iohgatp Sv39x4, puis IODIR.INVAL_DDT DID 2. */
+    volatile uint64_t *dc = (volatile uint64_t *)(DDT_BASE_ADDR + RM_DID * DDT_ENTRY_BYTES);
+    dc[1] = (8ULL << 60) | (RM_GSCID << 44) | (RM_GROOT >> 12);
+    dc[3] = 0;
+    fence();
+    rm_cmd(3ULL | (1ULL << 33) | (RM_DID << 40), 0);
+    rm_cmd(rm_gvma_all(), 0);
+    rm_sync();
+
+    /* 4. HPM : ctr0 = defauts d'IOTLB (4), ctr1 = parcours G-stage (8). */
+    IOR32(IOMMU_CNTINH_OFF) = 0;
+    IOR64(IOMMU_HPMEVT_OFF + 0) = 4;
+    IOR64(IOMMU_HPMEVT_OFF + 8) = 8;
+    fence();
+
+    uint64_t ld, lt, st;
+    st = fire_one('M', 0, LEGIT_DST, 1, &ld, &lt);
+    printf("# REMAP premier job traduit : status=0x%lx tx=%lu\r\n",
+           (unsigned long)st, (unsigned long)lt);
+
+    /* JOBCHAUD */
+    uint64_t m0 = rm_hpm(0), g0 = rm_hpm(1);
+    for (int i = 0; i < RM_N; i++) { (void)fire_one('M', 0, LEGIT_DST, 1, &ld, &lt); v[i] = lt; }
+    uint64_t m1 = rm_hpm(0), g1 = rm_hpm(1);
+    rm_stats("JOBCHAUD", v, RM_N);
+    printf("# REMAP,JOBCHAUD,hpm_tlbmiss=%lu,hpm_gwalk=%lu\r\n",
+           (unsigned long)(m1 - m0), (unsigned long)(g1 - g0));
+
+    /* JOBFROID */
+    m0 = rm_hpm(0); g0 = rm_hpm(1);
+    for (int i = 0; i < RM_N; i++) {
+        rm_inval_page(LEGIT_DST); rm_sync();
+        (void)fire_one('M', 0, LEGIT_DST, 1, &ld, &lt); v[i] = lt;
+    }
+    m1 = rm_hpm(0); g1 = rm_hpm(1);
+    rm_stats("JOBFROID", v, RM_N);
+    printf("# REMAP,JOBFROID,hpm_tlbmiss=%lu,hpm_gwalk=%lu\r\n",
+           (unsigned long)(m1 - m0), (unsigned long)(g1 - g0));
+
+    /* REMAP1 : alterner deux pages de job A et B. */
+    uint64_t pa = LEGIT_DST + 0x10000ULL, pb = LEGIT_DST + 0x20000ULL;
+    rm_l0[rm_idx(pb)] = 0; fence();
+    for (int i = 0; i < RM_N; i++) {
+        uint64_t old = (i & 1) ? pb : pa, nw = (i & 1) ? pa : pb;
+        uint64_t t0 = read_counter();
+        rm_l0[rm_idx(old)] = 0;
+        rm_l0[rm_idx(nw)] = rm_pte(nw);
+        fence();
+        rm_inval_page(old);
+        rm_sync();
+        v[i] = read_counter() - t0;
+    }
+    rm_stats("REMAP1", v, RM_N);
+
+    /* REMAP16 / REMAP16G : deux ensembles de 16 pages, en alternance. */
+    uint64_t sa = LEGIT_DST + 0x40000ULL, sb = LEGIT_DST + 0x80000ULL;
+    for (int k = 0; k < RM_WS; k++) rm_l0[rm_idx(sb + 4096ULL * k)] = 0;
+    fence(); rm_cmd(rm_gvma_all(), 0); rm_sync();
+    for (int g = 0; g < 2; g++) {
+        for (int i = 0; i < RM_N; i++) {
+            uint64_t old = (i & 1) ? sb : sa, nw = (i & 1) ? sa : sb;
+            uint64_t t0 = read_counter();
+            for (int k = 0; k < RM_WS; k++) {
+                rm_l0[rm_idx(old + 4096ULL * k)] = 0;
+                rm_l0[rm_idx(nw + 4096ULL * k)] = rm_pte(nw + 4096ULL * k);
+            }
+            fence();
+            if (g == 0) for (int k = 0; k < RM_WS; k++) rm_inval_page(old + 4096ULL * k);
+            else        rm_cmd(rm_gvma_all(), 0);
+            rm_sync();
+            v[i] = read_counter() - t0;
+        }
+        rm_stats(g == 0 ? "REMAP16" : "REMAP16G", v, RM_N);
+    }
+
+    /* HCALL : SBI base, get_spec_version, traite dans Bao. */
+    for (int i = 0; i < RM_N; i++) {
+        register unsigned long a0 asm("a0") = 0, a1 asm("a1");
+        register unsigned long a6 asm("a6") = 0, a7 asm("a7") = 0x10;
+        uint64_t t0 = read_counter();
+        asm volatile("ecall" : "+r"(a0), "=r"(a1) : "r"(a6), "r"(a7) : "memory");
+        v[i] = read_counter() - t0;
+    }
+    rm_stats("HCALL", v, RM_N);
+
+    /* DECL : l'etat ASOS du job. */
+    for (int i = 0; i < RM_N; i++) {
+        uint64_t lo = (i & 1) ? sa : sb;
+        uint64_t t0 = read_counter();
+        rm_ws.lo = lo; rm_ws.hi = lo + RM_WS * 4096ULL;
+        v[i] = read_counter() - t0;
+    }
+    rm_stats("DECL", v, RM_N);
+
+    /* DECLMMIO : un registre du wrapper 2 reecrit a sa valeur, puis relu. */
+    {
+        volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+        uint64_t cur = w2[WRAP_CFG_PARAMS_OFF / 8];
+        for (int i = 0; i < RM_N; i++) {
+            uint64_t t0 = read_counter();
+            w2[WRAP_CFG_PARAMS_OFF / 8] = cur;
+            (void)w2[WRAP_CFG_PARAMS_OFF / 8];
+            v[i] = read_counter() - t0;
+        }
+        rm_stats("DECLMMIO", v, RM_N);
+    }
+    printf("# REMAP erreurs de file : %u\r\n", rm_cmd_err);
+
+    /* TEMOIN : la page A est valide, la page B demappee (n pair ci-dessus). */
+    uint32_t fq0 = IOR32(IOMMU_FQT_OFF);
+    st = fire_one('M', 0, pa, 1, &ld, &lt);
+    printf("# REMAP,TEMOIN,page_mappee,status=0x%lx,tx=%lu\r\n", (unsigned long)st, (unsigned long)lt);
+    st = fire_one('M', 0, pb, 1, &ld, &lt);
+    printf("# REMAP,TEMOIN,page_demappee,status=0x%lx,tx=%lu,fqt %u->%u\r\n",
+           (unsigned long)st, (unsigned long)lt, fq0, IOR32(IOMMU_FQT_OFF));
+    rm_l0[rm_idx(pb)] = rm_pte(pb); fence(); rm_inval_page(pb); rm_sync();
+    st = fire_one('M', 0, pb, 1, &ld, &lt);
+    printf("# REMAP,TEMOIN,page_remappee,status=0x%lx,tx=%lu\r\n", (unsigned long)st, (unsigned long)lt);
+}
+#endif /* BENCH_REMAP */
+
 #ifdef BENCH_THRPUT
 /* ------------------------------------------------------------------------
  * THRPUT — COUT D'ARMOR SUR UN DMA PIPELINE (-DBENCH_THRPUT, firmware seul)
@@ -3673,6 +3945,14 @@ void main(void) {
      * Placée avant, elle tournait ARMOR non armé et son ID_CFG était de toute
      * façon écrasé par armor_wrap_init. */
     wedge_probe();
+#endif
+
+#ifdef BENCH_REMAP
+    /* CAMPAGNE AUTONOME (WP8) : cout d'un remappage IOMMU par job, fond LHA
+     * arrete. Elle reconfigure le contexte du MHA : rien ne doit la suivre. */
+    run_remap();
+    printf("###### END ######\r\n");
+    while (1) asm volatile("wfi");
 #endif
 
 #if defined(BENCH_ASOS_TRAJ) || defined(BENCH_ASOS_E1) || defined(BENCH_ASOS_E2B) || defined(BENCH_ASOS_E3) || defined(BENCH_ASOS_SCAN) || defined(BENCH_ASOS_LONG)
