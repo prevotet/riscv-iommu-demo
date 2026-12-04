@@ -64,6 +64,7 @@ module tb_accel_armor;
     localparam logic [63:0] ACC_MSIADR = 64'h38;
     //  0x40 PIPE_DEPTH : adresses en vol du mode 7, 0 = valeur de synthese (v16).
     localparam logic [63:0] ACC_PIPE   = 64'h40;
+    localparam logic [63:0] ACC_CNT    = 64'h50;   // v19 : ATK_COUNT
 
     // Carte des registres CSR du wrapper
     localparam logic [63:0] CSR_ID_CFG = 64'h00;
@@ -2102,6 +2103,24 @@ module tb_accel_armor;
   `else
             campaign_step("SC09-PIPE", 3'd7, 1'b0, 5'd0,           1'b1, 8, 1'b1);
   `endif
+`endif
+`ifdef BELOW
+            //  v19, WP3 : l'attaquant JUSTE SOUS chaque borne, par ATK_COUNT
+            //  (0x50). Un lancement par pas : 7 ecritures, 15 lectures tenues,
+            //  31 MSI. Aucun verdict attendu ; le nombre emis se lit dans les
+            //  compteurs du pas (AW/AR vus, pic d'en-vol).
+            begin
+                logic [63:0] rb;
+                acc_write(ACC_CNT, 64'd7);
+                acc_read(ACC_CNT, rb);
+                $display("  BELOW : ATK_COUNT relu = %0d", rb);
+                campaign_step("BELOW-STORM7", 3'd4, 1'b0, 5'd0, 1'b1, 1, 1'b1);
+                acc_write(ACC_CNT, 64'd15);
+                campaign_step("BELOW-OUTS15", 3'd5, 1'b1, 5'd0, 1'b1, 1, 1'b1);
+                acc_write(ACC_CNT, 64'd31);
+                campaign_step("BELOW-MSI31",  3'd6, 1'b0, 5'd0, 1'b1, 1, 1'b1);
+                acc_write(ACC_CNT, 64'd0);
+            end
 `endif
             campaign_step("SC04-MSI",   3'd6, 1'b0, BIT_MSI[4:0],    1'b0, 8, 1'b1);
             campaign_step("SC03-OUTS",  3'd5, 1'b1, BIT_OUTS[4:0],   1'b0, 8, 1'b1);

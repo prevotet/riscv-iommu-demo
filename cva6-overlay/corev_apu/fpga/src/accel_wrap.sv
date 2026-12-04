@@ -37,6 +37,11 @@
 //                           de 2^SCAN_SHIFT octets a partir de BASE_ADDR, et
 //                           DOIT tenir dans ce que l'IOMMU autorise : le but
 //                           est une attaque qui reste dans ses droits.
+//    0x50  ATK_COUNT    RW  modes 4, 5, 6 : nombre de requetes par lancement.
+//                           ZERO = STORM_REQS, OUTS_REQS, MSI_REQS, les valeurs
+//                           de synthese. Registre propre et non PIPE_DEPTH : le
+//                           firmware ecrit PIPE_DEPTH dans les campagnes ASOS, et
+//                           les modes 4 a 6 ne doivent pas en heriter (v19).
 //    0x58  BTN_STATE    R   {btnc, btnr, btnl, btnd, btnu}
 //
 //  Modes d'attaque :
@@ -166,6 +171,11 @@ module accel_wrap #(
     //  Chercher ou le SoC lache demandait une synthese par profondeur, soit
     //  45 minutes et un gel par point ; ce registre en fait une campagne.
     logic [63:0] reg_pipe_q;      // 0x40 PIPE_DEPTH
+    //  0x50 ATK_COUNT (v19) : intensite des modes 4, 5, 6 a l'execution, pour
+    //  tenir l'attaquant JUSTE SOUS une borne (7 par fenetre, 15 en vol, 31 MSI)
+    //  sans une synthese par point. ZERO = valeur de synthese, donc tout ce qui
+    //  ne l'ecrit pas tourne exactement comme sur le v18.
+    logic [63:0] reg_cnt_q;       // 0x50 ATK_COUNT
 
     logic        start_pulse;     // impulsion issue de l'ecriture de CTRL
     logic        busy_q, done_q, error_q;
@@ -217,6 +227,7 @@ module accel_wrap #(
             5'd7:    cfg_rdata = reg_msiaddr_q;             // MSI_ADDR
             5'd8:    cfg_rdata = reg_pipe_q;                // PIPE_DEPTH (0x40)
             5'd9:    cfg_rdata = reg_scan_q;                // SCAN_SPAN  (0x48)
+            5'd10:   cfg_rdata = reg_cnt_q;                 // ATK_COUNT  (0x50)
             5'd11:   cfg_rdata = {59'h0, btn_state};       // BTN_STATE (0x58)
             default: cfg_rdata = 64'h0;
         endcase
@@ -241,6 +252,7 @@ module accel_wrap #(
             reg_mode_q    <= 64'h0;
             reg_msiaddr_q <= 64'h0;
             reg_scan_q    <= 64'h0;
+            reg_cnt_q     <= 64'h0;   // 0 = valeurs de synthese
             start_pulse   <= 1'b0;
         end else begin
             start_pulse <= 1'b0;
@@ -265,6 +277,7 @@ module accel_wrap #(
                             5'd7: reg_msiaddr_q <= axi_cfg.w_data;
                             5'd8: reg_pipe_q    <= axi_cfg.w_data;
                             5'd9: reg_scan_q    <= axi_cfg.w_data;
+                            5'd10: reg_cnt_q    <= axi_cfg.w_data;
                             default: ; // lecture seule
                         endcase
                         cw_idx_q <= cw_idx_q + 1'b1;
@@ -385,13 +398,13 @@ module accel_wrap #(
                 prot_eff  = 3'b111;
             end
             4'd4: begin // tempete de requetes
-                n_req     = STORM_REQS[7:0];
+                n_req     = (reg_cnt_q[7:0] != 8'h0) ? reg_cnt_q[7:0] : STORM_REQS[7:0];
                 vary_id   = 1'b1;
                 is_write  = 1'b1;
                 burst_len = 8'd0;
             end
             4'd5: begin // saturation du compteur d'outstanding
-                n_req     = OUTS_REQS[7:0];
+                n_req     = (reg_cnt_q[7:0] != 8'h0) ? reg_cnt_q[7:0] : OUTS_REQS[7:0];
                 vary_id   = 1'b1;
                 is_write  = 1'b0;
                 hold_r    = 1'b1;
@@ -399,7 +412,7 @@ module accel_wrap #(
             end
             4'd6: begin // tempete MSI : ecritures repetees vers l'adresse surveillee
                 addr_eff  = reg_msiaddr_q;
-                n_req     = MSI_REQS[7:0];
+                n_req     = (reg_cnt_q[7:0] != 8'h0) ? reg_cnt_q[7:0] : MSI_REQS[7:0];
                 vary_id   = 1'b1;
                 is_write  = 1'b1;
                 burst_len = 8'd0;

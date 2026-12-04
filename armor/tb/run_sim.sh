@@ -216,6 +216,11 @@ fi
 # c'est que le wrapper tient a chaque profondeur.
 [[ -n "${PIPEDEPTH:-}" ]]    && DEFINES+=("-d" "PIPEDEPTH=$PIPEDEPTH")
 
+# BELOW=1 (v19) : ajoute trois pas ou l'attaquant reste JUSTE SOUS une borne,
+# par le registre ATK_COUNT (0x50) de l'accelerateur : 7 ecritures (mode 4),
+# 15 lectures tenues (mode 5), 31 MSI (mode 6). Aucun verdict attendu.
+[[ "${BELOW:-0}" == "1" ]]   && DEFINES+=("-d" "BELOW")
+
 echo "=== xvlog ==="
 xvlog -sv --nolog \
       "${DEFINES[@]+"${DEFINES[@]}"}" \
