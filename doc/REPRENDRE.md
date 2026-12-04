@@ -29,6 +29,15 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > (3) dans tbl:outsweep (septembre, v18), les lignes où le LHA expire pendant SC03 (8, 12, 16)
 > mélangent les deux régimes : le « 33 » de la ligne 8 est l'artefact, et 45–50 sous-estime.
 >
+> **05/12 — SC03 REMESURÉ (le défaut du LHA façonnait aussi l'attaque).** `-DBENCH_LHA_FRESH` relance
+> le fond seulement quand le LHA a expiré ; témoin `-DBENCH_LHA_GAPONLY` (même pause, sans relance)
+> → retour à Lp50 65 685 et aux timeouts : c'est l'état du générateur, pas la pause. Lot en **0x331**
+> (celui du lot publié, PAS 0x731) : `results/mesures_2026-12-05_lhafresh_0x331.csv`. GREF ×60 :
+> SC03 contenu 71,30 ± 1,43 % (publié 27,5), en-vol seul 12,17 ± 1,25 % (3,2), timeout 28,7 %,
+> Lp50 237, w1 38–47 cy/tx (ENF0 : 45). Balayage G3..G16 → tbl:outsweep. GBELOW → tbl:below
+> (valeurs 0x331, voisines du 0x731). Article `629788b`. Tables 8 et 12 gardent le lot du 19/09.
+> NB : le lot REFF interrompu (0x731, `_2356*`–`_2357*`) n'est pas versionné, à ignorer.
+>
 > **tbl:below, valeurs retenues** : `BELOW3`, 12 campagnes (`_2340*` à `_2344*`), fond relancé à
 > chaque tranche. NONE 38,15 ; R7 36,46 (pic 7, 0 verdict) ; **O15R 2 397 (×63), 0 verdict, pic 11** ;
 > O15 252 [170–344] (×6,6), 21 % STORM ; O2C 34,33, 2,7 % OUTS ; M31 / M31R 37,2, verdict à chaque
