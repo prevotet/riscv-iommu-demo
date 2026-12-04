@@ -224,6 +224,9 @@ run_one() {
     local sc="$1"
     local args=("-testplusarg" "SCENARIO=$sc")
     [[ "${WAVES:-0}" == "1" ]] && args+=("-testplusarg" "WAVES")
+    # WAVES_STEP=<pas> : work/tb_step.vcd, signaux fig_* de ce seul pas de
+    # campagne (scenario 3) -- figure de l'etage W, voir tools/fig_wskid.py.
+    [[ -n "${WAVES_STEP:-}" ]] && args+=("-testplusarg" "FIGSTEP=$WAVES_STEP")
     # DN_LAT : latence d'acceptation de l'aval, en cycles (defaut 0 = aval
     # instantane). > 2 reproduit un IOMMU reel, et avec lui le gel SC01.
     [[ -n "${DN_LAT:-}" ]] && args+=("-testplusarg" "DN_LAT=$DN_LAT")

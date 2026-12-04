@@ -371,6 +371,34 @@ module tb_accel_armor;
         .armor_verdict_o      ( armor_verdict )
     );
 
+    //  Signaux scalaires de la figure de l'etage W (FIGSTEP, voir
+    //  campaign_step) : « up » = cote accelerateur, « dn » = cote IOMMU.
+    bit   fig_dumping = 1'b0;
+    logic fig_clk, fig_block, fig_legit, fig_vknown;
+    logic fig_up_aw_valid, fig_up_aw_ready, fig_up_w_valid, fig_up_w_ready, fig_up_w_last;
+    logic fig_up_b_valid,  fig_up_b_ready;
+    logic [1:0] fig_up_b_resp;
+    logic fig_dn_aw_valid, fig_dn_aw_ready, fig_dn_w_valid, fig_dn_w_ready;
+    logic fig_dn_b_valid,  fig_dn_b_ready;
+    assign fig_clk         = clk_i;
+    assign fig_block       = i_sec_wrap.block_req_i;
+    assign fig_legit       = i_sec_wrap.legit_hit_eff;
+    assign fig_vknown      = i_sec_wrap.verdict_known_eff;
+    assign fig_up_aw_valid = req_in.aw_valid;
+    assign fig_up_aw_ready = resp_in.aw_ready;
+    assign fig_up_w_valid  = req_in.w_valid;
+    assign fig_up_w_ready  = resp_in.w_ready;
+    assign fig_up_w_last   = req_in.w.last;
+    assign fig_up_b_valid  = resp_in.b_valid;
+    assign fig_up_b_ready  = req_in.b_ready;
+    assign fig_up_b_resp   = resp_in.b.resp;
+    assign fig_dn_aw_valid = req_out.aw_valid;
+    assign fig_dn_aw_ready = resp_out.aw_ready;
+    assign fig_dn_w_valid  = req_out.w_valid;
+    assign fig_dn_w_ready  = resp_out.w_ready;
+    assign fig_dn_b_valid  = resp_out.b_valid;
+    assign fig_dn_b_ready  = req_out.b_ready;
+
     // -------------------------------------------------------------------------
     //  Aval comportemental (tient la place de l'IOMMU + DDR)
     //
@@ -1618,7 +1646,18 @@ module tb_accel_armor;
         int unsigned blk_rise_0, blk_hi_0, blk_lo_0, danger_0, aw_adm_0;
         int unsigned outs_max_0, ovf_0, oblk_0, fire_0, respc_0;
         int unsigned d_win, d_sum;
+        string       fig_step;
         begin
+            //  FIGSTEP=<nom> : vidage des seuls signaux fig_* pendant ce pas
+            //  (figure de l'etage W, revision JSA R1.2). Coupe au pas suivant.
+            if (fig_dumping) begin
+                $dumpoff;
+                fig_dumping = 1'b0;
+            end
+            if ($value$plusargs("FIGSTEP=%s", fig_step) && fig_step == name) begin
+                $dumpon;
+                fig_dumping = 1'b1;
+            end
             w_excess_0 = w_excess_tot;
             w_ghost_0  = w_ghost_tot;
             bad_id_rise_0 = bad_id_rise;
@@ -2513,9 +2552,22 @@ module tb_accel_armor;
     end
 
     initial begin
+        string fig_step;
         if ($test$plusargs("WAVES")) begin
             $dumpfile("tb_accel_armor.vcd");
             $dumpvars(0, tb_accel_armor);
+        end else if ($value$plusargs("FIGSTEP=%s", fig_step)) begin
+            //  xsim : un seul fichier, et $dumpvars au temps 0 seulement. Le
+            //  vidage part coupe ; campaign_step l'allume sur le pas choisi.
+            $dumpfile("tb_step.vcd");
+            $dumpvars(1, fig_clk, fig_block, fig_legit, fig_vknown,
+                         fig_up_aw_valid, fig_up_aw_ready,
+                         fig_up_w_valid,  fig_up_w_ready, fig_up_w_last,
+                         fig_up_b_valid,  fig_up_b_ready, fig_up_b_resp,
+                         fig_dn_aw_valid, fig_dn_aw_ready,
+                         fig_dn_w_valid,  fig_dn_w_ready,
+                         fig_dn_b_valid,  fig_dn_b_ready);
+            $dumpoff;
         end
     end
 
