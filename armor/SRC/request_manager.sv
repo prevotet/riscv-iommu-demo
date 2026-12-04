@@ -89,6 +89,7 @@ module request_manager #(
     //  forces), donc rien ne s'accumule.
     input  logic        no_cut_aw_i,
     input  logic        no_cut_ar_i,
+    input  logic        aw_commit_i,     // AW_COMMIT : AW presente au cycle precedent, a tenir
 
     //  BLOCAGE TRANSACTIONNEL (CTRL[6]). Une ecriture dont l'AW est deja admis
     //  en aval doit se terminer normalement : sa reponse B appartient au maitre
@@ -127,7 +128,7 @@ module request_manager #(
         if (block_req_i || !legit_hit || !verdict_known_i) begin
             //  no_cut_*_i differe la coupure d'un VALID deja presente, pour ne
             //  pas violer AXI4. A 0 (defaut) le comportement est inchange.
-            if (!no_cut_aw_i) req_wrapper_iommu_o.aw_valid = 1'b0;
+            if (!no_cut_aw_i && !aw_commit_i) req_wrapper_iommu_o.aw_valid = 1'b0;
             if (!no_cut_ar_i) req_wrapper_iommu_o.ar_valid = 1'b0;
         end
 

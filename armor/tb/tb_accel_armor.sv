@@ -132,6 +132,9 @@ module tb_accel_armor;
 `ifdef RFMCNT
         | (64'h1 << 12)
 `endif
+`ifdef AWCOMMIT
+        | (64'h1 << 13)
+`endif
 `ifdef THRESH
         //  CTRL[23:16] : seuil du moniteur de flux, 0 = valeur de synthese (8).
         | (64'(`THRESH) << 16)

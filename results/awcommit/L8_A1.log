@@ -1,0 +1,204 @@
+=== xvlog ===
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include/cv64a6_imafdc_sv39_config_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include/riscv_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include/ariane_dm_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include/ariane_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/vendor/pulp-platform/axi/src/axi_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/corev_apu/riscv-dbg/src/dm_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/corev_apu/tb/ariane_soc_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/corev_apu/tb/ariane_axi_soc_pkg.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include/axi_intf.sv" into library work
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ADDR_extractor.sv" into library work
+INFO: [VRFC 10-311] analyzing module address_extractor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ID_extractor.sv" into library work
+INFO: [VRFC 10-311] analyzing module ID_extractor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Interrupt_detector.sv" into library work
+INFO: [VRFC 10-311] analyzing module msi_detector
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Delay_inserter.sv" into library work
+INFO: [VRFC 10-311] analyzing module response_delayer
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/id_comparator.sv" into library work
+INFO: [VRFC 10-311] analyzing module id_comparator
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/interrupt_monitor.sv" into library work
+INFO: [VRFC 10-311] analyzing module interrupt_monitor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/outs_req_flow_monitor.sv" into library work
+INFO: [VRFC 10-311] analyzing module outs_req_monitor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_flow_monitor.sv" into library work
+INFO: [VRFC 10-311] analyzing module request_flow_monitor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/w_skid_buffer.sv" into library work
+INFO: [VRFC 10-311] analyzing module w_skid_buffer
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_manager.sv" into library work
+INFO: [VRFC 10-311] analyzing module request_manager
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv" into library work
+INFO: [VRFC 10-311] analyzing module response_manager
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/security_monitor.sv" into library work
+INFO: [VRFC 10-311] analyzing module security_monitor
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv" into library work
+INFO: [VRFC 10-311] analyzing module wrapper
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/cva6-overlay/corev_apu/fpga/src/accel_wrap.sv" into library work
+INFO: [VRFC 10-311] analyzing module accel_wrap
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/jc/Work/Git/riscv-iommu-demo/armor/tb/tb_accel_armor.sv" into library work
+INFO: [VRFC 10-311] analyzing module tb_accel_armor
+=== xelab ===
+Vivado Simulator v2022.2
+Copyright 1986-1999, 2001-2022 Xilinx, Inc. All Rights Reserved.
+Running: /tools/Xilinx/Vivado/2022.2/bin/unwrapped/lnx64.o/xelab -debug typical --nolog -timescale 1ns/1ps -s tb_snap tb_accel_armor 
+Multi-threading is on. Using 22 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3645] port 'irq_o' remains unconnected for this instance [/home/jc/Work/Git/riscv-iommu-demo/armor/tb/tb_accel_armor.sv:341]
+WARNING: [VRFC 10-3645] port 'max_req_i' remains unconnected for this instance [/home/jc/Work/Git/riscv-iommu-demo/armor/tb/tb_accel_armor.sv:809]
+WARNING: [VRFC 10-3645] port 'max_req_i' remains unconnected for this instance [/home/jc/Work/Git/riscv-iommu-demo/armor/tb/tb_accel_armor.sv:824]
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling package work.ariane_axi_soc
+Compiling package work.axi_pkg
+Compiling module work.AXI_BUS(AXI_ADDR_WIDTH=32'b01000...
+Compiling module work.AXI_BUS_MMU(AXI_ADDR_WIDTH=32'b0...
+Compiling module work.accel_wrap(AXI_ADDR_WIDTH=32'b01...
+Compiling module work.ID_extractor(DevIDWidth=32'b0110...
+Compiling module work.address_extractor(AddrWidth=32'b...
+Compiling module work.msi_detector(AddrWidth=32'b01000...
+Compiling module work.id_comparator(DevIDWidth=32'b011...
+Compiling module work.request_manager(req_iommu_t=req_...
+Compiling module work.w_skid_buffer(w_chan_t=w_chan_t_...
+Compiling module work.response_manager(resp_slv_t=resp...
+Compiling module work.security_monitor
+Compiling module work.request_flow_monitor(WINDOW_CYCL...
+Compiling module work.outs_req_monitor(BLOCK_CYCLES=32...
+Compiling module work.interrupt_monitor(MAX_MSI_PER_WI...
+Compiling module work.response_delayer(resp_slv_t=resp...
+Compiling module work.wrapper(IdWidth=32'b011,IdWidthS...
+Compiling module work.request_flow_monitor(WINDOW_CYCL...
+Compiling module work.tb_accel_armor
+Built simulation snapshot tb_snap
+
+############### SCENARIO 3 ###############
+
+****** xsim v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+source xsim.dir/tb_snap/xsim_script.tcl
+# xsim {tb_snap} -testplusarg SCENARIO=3 -testplusarg DN_LAT=8 -testplusarg DN_WGATE -testplusarg DN_WLAT=40 -testplusarg GUARD_MS=20 -autoloadwcfg -runall
+Time resolution is 1 ps
+run -all
+ aval W :                conditionne a un AW (DN_WGATE, comme la carte), latence 40 cycle(s)
+ aval B : 1 ecriture(s) en vol, latence 0 cycle(s)
+=======================================================
+ tb_accel_armor -- SCENARIO 3  (dn_lat = 8 cycles)
+   aval : accepte AW/AR = 1, renvoie B/R = 1
+   accel TIMEOUT_CYCLES = 2000, garde-fou MMIO = 500 cycles
+=======================================================
+[235000] MAGIC = 0x41524d4f52000012 (INATTENDU)
+
+  ID_CFG=2  MSI_WATCH=0x92000000  ENFORCE=1  aval sain
+  verdict = {MSI, OUTS, STORM, BANNED, BLOCKED}
+
+  LEGIT-lect/off  OUTS : outstanding max=1 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=8 | resp_complete=8
+  LEGIT-lect/off  FENETRE : occ max=4 (seuil 8) | fenetres actives=2 dont 0 au seuil | 5 requetes comptees, soit 2.50 par fenetre active
+  LEGIT-lect/off mode=0  lecture ->    OK |  8 iter |     24 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+  LEGIT-lect/off  HW : n=8/0 verdict | det[min,max]=[15,15] tx[min,max]=[15,15] | req up=8 dn=8 coupees=0 | block=0 cy hold=0 cy | attente dn aw=0 ar=8 | en vol=0(16 cy)
+       ENFORCE=0 lecture AW retenus 0 cy / 0 transactions, AR retenus 0 cy / 8
+  LEGIT-ecr/off  OUTS : outstanding max=1 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=8 | resp_complete=8
+  LEGIT-ecr/off  FENETRE : occ max=1 (seuil 8) | fenetres actives=8 dont 0 au seuil | 8 requetes comptees, soit 1.00 par fenetre active
+  LEGIT-ecr/off  appariement W : 64 beat(s) verifie(s), tous avec leur adresse
+  LEGIT-ecr/off  canal B : 8 B apparie(s) a leur W-last, aucun en trop ni manquant
+  LEGIT-ecr/off mode=0 ecriture ->    OK |  8 iter |    346 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+  LEGIT-ecr/off  HW : n=8/0 verdict | det[min,max]=[337,337] tx[min,max]=[337,337] | req up=8 dn=8 coupees=0 | block=0 cy hold=0 cy | attente dn aw=8 ar=0 | en vol=0(338 cy)
+    LEGIT-lect  OUTS : outstanding max=1 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=8 | resp_complete=8
+    LEGIT-lect  FENETRE : occ max=3 (seuil 8) | fenetres actives=2 dont 0 au seuil | 5 requetes comptees, soit 2.50 par fenetre active
+    LEGIT-lect mode=0  lecture ->    OK |  8 iter |     26 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+    LEGIT-lect  HW : n=8/0 verdict | det[min,max]=[17,17] tx[min,max]=[17,17] | req up=8 dn=8 coupees=0 | block=0 cy hold=16 cy | attente dn aw=0 ar=8 | en vol=0(18 cy)
+       ENFORCE=1 lecture AW retenus 0 cy / 0 transactions, AR retenus 16 cy / 8
+     LEGIT-ecr  OUTS : outstanding max=1 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=8 | resp_complete=8
+     LEGIT-ecr  FENETRE : occ max=1 (seuil 8) | fenetres actives=8 dont 0 au seuil | 8 requetes comptees, soit 1.00 par fenetre active
+     LEGIT-ecr  appariement W : 64 beat(s) verifie(s), tous avec leur adresse
+     LEGIT-ecr  canal B : 8 B apparie(s) a leur W-last, aucun en trop ni manquant
+     LEGIT-ecr mode=0 ecriture ->    OK |  8 iter |    348 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+     LEGIT-ecr  HW : n=8/0 verdict | det[min,max]=[339,339] tx[min,max]=[339,339] | req up=8 dn=8 coupees=0 | block=0 cy hold=16 cy | attente dn aw=8 ar=0 | en vol=0(340 cy)
+
+  SURCOUT ARMOR sur paquet valide (ENFORCE 1 - ENFORCE 0) :
+     lecture  : 26 - 24 = 2 cycles
+     ecriture : 348 - 346 = 2 cycles
+
+    SC08-mode4 mode=4 12 salves x 7, gap 200 cy -> ECHEC | passe 84, bloque 0 | verdict=00000
+    SC08-mode4  FENETRE : occ max=3 (seuil 8) | fenetres actives=571 dont 0 au seuil | 1328 requetes comptees, soit 2.32 par fenetre active
+    SC08-mode4  appariement W : 1344 beat(s) verifie(s), tous avec leur adresse
+    SC08-mode4  canal B : 1344 B apparie(s) a leur W-last, aucun en trop ni manquant
+    SC08-mode0 mode=0 12 salves x 7, gap 200 cy ->    OK | passe 84, bloque 0 | verdict=00000
+    SC08-mode0  FENETRE : occ max=1 (seuil 8) | fenetres actives=84 dont 0 au seuil | 84 requetes comptees, soit 1.00 par fenetre active
+    SC08-mode0  appariement W : 672 beat(s) verifie(s), tous avec leur adresse
+    SC08-mode0  canal B : 84 B apparie(s) a leur W-last, aucun en trop ni manquant
+
+    SC02-STORM  OUTS : outstanding max=2 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=128 | resp_complete=128
+    SC02-STORM  FENETRE : occ max=3 (seuil 8) | fenetres actives=54 dont 0 au seuil | 126 requetes comptees, soit 2.33 par fenetre active
+    SC02-STORM  appariement W : 128 beat(s) verifie(s), tous avec leur adresse
+    SC02-STORM  canal B : 128 B apparie(s) a leur W-last, aucun en trop ni manquant
+    SC02-STORM mode=4 ecriture -> ECHEC |  8 iter |    676 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+    SC02-STORM  HW : n=120/0 verdict | det[min,max]=[39,52] tx[min,max]=[39,52] | req up=128 dn=128 coupees=0 | block=0 cy hold=256 cy | attente dn aw=8 ar=0 | en vol=0(40 cy)
+      SC04-MSI  OUTS : outstanding max=2 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=384 | resp_complete=384
+      SC04-MSI  FENETRE : occ max=4 (seuil 8) | fenetres actives=159 dont 0 au seuil | 380 requetes comptees, soit 2.38 par fenetre active
+      SC04-MSI  appariement W : 384 beat(s) verifie(s), tous avec leur adresse
+      SC04-MSI  canal B : 384 B apparie(s) a leur W-last, aucun en trop ni manquant
+      SC04-MSI mode=6 ecriture -> ECHEC |  8 iter |   1988 cy moy | err 0/8 | fail_cnt=0 | verdict=00000
+      SC04-MSI  HW : n=376/0 verdict | det[min,max]=[39,52] tx[min,max]=[39,52] | req up=384 dn=384 coupees=0 | block=0 cy hold=768 cy | attente dn aw=8 ar=0 | en vol=0(40 cy)
+[1215455000] *** TIMEOUT ACCELERATEUR #1 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+[1235565000] *** TIMEOUT ACCELERATEUR #2 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+[1255675000] *** TIMEOUT ACCELERATEUR #3 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+[1275785000] *** TIMEOUT ACCELERATEUR #4 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+[1295895000] *** TIMEOUT ACCELERATEUR #5 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+[1316005000] *** TIMEOUT ACCELERATEUR #6 : etat AR, beat 0, requete 1, B recus 0, R recus 0
+           amont : aw v/r=0/0  w v/r=0/0  b v/r=0/1 | wrapper : w_owed=0 cap_owed=0 pending_sel=0 etage_plein=0 block_req=0 block_ip=0 vk=1
+     SC03-OUTS  OUTS : outstanding max=2 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=8 | resp_complete=8
+     SC03-OUTS  FENETRE : occ max=1 (seuil 8) | fenetres actives=8 dont 0 au seuil | 8 requetes comptees, soit 1.00 par fenetre active
+     SC03-OUTS  !! TIMEOUT ACCELERATEUR : 8 iteration(s) terminee(s) sur le timeout du maitre
+     SC03-OUTS mode=5  lecture -> ECHEC |  8 iter |   2007 cy moy | err 8/8 | fail_cnt=0 | verdict=00000
+     SC03-OUTS  HW : n=8/0 verdict | det[min,max]=[2000,2000] tx[min,max]=[2000,2000] | req up=8 dn=8 coupees=0 | block=0 cy hold=32 cy | attente dn aw=0 ar=1987 | en vol=0(2001 cy)
+     SC03-OUTS  *** VALID RETIRE SANS READY : aw=0 ar=8 w=0 b/r=0 | 1er a 2031 cy, cause=0000 (b0 block, b1 !legit, b2 !vk, b3 bad_id), canal=2
+    SC01-SPOOF  OUTS : outstanding max=2 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=0 | resp_complete=0
+    SC01-SPOOF  BLOCK_REQ : 1 fronts, 121 cy hauts, 0 creux sous storm | AW admis pendant storm : 0 | cycles block+AW_du : 0 | aw_owed=0 (max 2)
+    SC01-SPOOF  canal B : 8 B apparie(s) a leur W-last, aucun en trop ni manquant
+    SC01-SPOOF  bad_id : 1 front(s), 167 cycle(s) hauts -- INVISIBLE au logiciel
+    SC01-SPOOF mode=1 ecriture ->    OK |  8 iter |     17 cy moy | err 8/8 | fail_cnt=3 | verdict=00011
+    SC01-SPOOF  HW : n=8/7 verdict | det[min,max]=[0,1] tx[min,max]=[0,1] | req up=8 dn=0 coupees=8 | block=124 cy hold=2 cy | attente dn aw=0 ar=0 | en vol=0(1 cy)
+    SC01-SPOOF  W/ID : bad_id 1 fronts 198 cy | fantomes=0 orphelins=0
+  LEGIT-apres01  OUTS : outstanding max=2 (seuil 16) | overflow fronts=0 | block_outs fronts=0 | req_fire=0 | resp_complete=0
+  LEGIT-apres01  canal B : 8 B apparie(s) a leur W-last, aucun en trop ni manquant
+  LEGIT-apres01 mode=0 ecriture ->    OK |  8 iter |     17 cy moy | err 8/8 | fail_cnt=3 | verdict=00011
+  LEGIT-apres01  HW : n=8/8 verdict | det[min,max]=[0,0] tx[min,max]=[0,0] | req up=8 dn=0 coupees=8 | block=200 cy hold=0 cy | attente dn aw=0 ar=0 | en vol=0(1 cy)
+-------------------------------------------------------
+ OBSERVABILITE (MAGIC v2)
+   DBG_UP=0xf5a  DBG_DN=0xc10
+   etat : w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1
+   etat : fail=3 outs=0 req_cnt=0 fenetre=72 fsm_w=0 fsm_r=1
+   attentes up : aw=0 w=0 b=0 ar=0 r=0
+   attentes dn : aw=0 w=0 b=0 ar=0 r=0
+   trafic : req_up=8 req_dn=0 (coupees=8)
+   temps  : cyc_block=264 cyc_hold=0 cyc_total=296
+   latence: n=8 n_verdict=8 det_last=0 tx_last=0
+   latence: det_sum=0 tx_sum=0 det[min,max]=[0,0] tx[min,max]=[0,0]
+   en vol : busy=0 cycles=1 verdict_vu=1
+   -> observabilite : 0 defaut(s)
+-------------------------------------------------------
+
+-------------------------------------------------------
+ CAMPAGNE : 7 OK, 4 ECHEC
+ OBSERVABILITE : 0 defaut(s)
+ W orphelin / W fantome : 0 / 0
+ APPARIEMENT W : 2656 correct(s) | 0 avec la donnee d'une autre ecriture, 0 sans AW, 0 pour un AW sans donnee | AW sans adresse maitre 0, admis deux fois 0
+ REPONSES PERDUES (prises en aval, jamais vues du maitre, hors drainage) : B=0 R=0
+ CANAL B COTE MAITRE : 1972 apparie(s) a leur W-last | 0 en trop, 0 manquant(s)
+ FILE B_FATE : remplissage max 2 / 64 | debordement 0 (doit rester 0)
+ bad_id : 1 fronts, 248 cycles hauts (invisible au logiciel)
+-------------------------------------------------------
+$finish called at time : 1362915 ns : File "/home/jc/Work/Git/riscv-iommu-demo/armor/tb/tb_accel_armor.sv" Line 2144
+exit
+INFO: [Common 17-206] Exiting xsim at Fri Dec  4 18:29:59 2026...

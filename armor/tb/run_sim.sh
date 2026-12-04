@@ -172,6 +172,11 @@ fi
 # repondus apres (timeout en DRAIN). N'a d'effet qu'avec WSKID=1 et WFATE=1.
 [[ "${BFATE:-0}" == "1" ]]   && DEFINES+=("-d" "BFATE")
 
+# AWCOMMIT=1 : CTRL[13], un AW presente en aval sans son ready va au bout, le
+# maitre recoit le vrai aw_ready. Correctif du retrait d'AW sous blocage de
+# volume (SC04-MSI, DN_LAT=4). Valide au banc seulement : pas dans le v18.
+[[ "${AWCOMMIT:-0}" == "1" ]] && DEFINES+=("-d" "AWCOMMIT")
+
 # RFMCNT=1 : CTRL[12], le moniteur de flux compte les TRANSFERTS d'adresse
 # accomplis en aval au lieu des FRONTS de handshake. A 0, deux adresses
 # transferees sur deux cycles consecutifs ne comptent que pour une -- sans effet

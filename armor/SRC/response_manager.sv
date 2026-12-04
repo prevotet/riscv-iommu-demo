@@ -160,6 +160,9 @@ module response_manager #(
     //  fait attendre : aw_ready reste a 0, dans TOUTES les branches, y compris
     //  pendant un blocage ou l'acquittement est fabrique.
     input  logic                bfate_hold_aw_i,
+    //  AW_COMMIT (CTRL[13]) : un AW deja presente en aval va au bout ; le
+    //  maitre recoit le vrai aw_ready, dans toutes les branches.
+    input  logic                aw_commit_i,
 
     input  resp_slv_t  resp_wrapper_iommu_i,
     output resp_slv_t  resp_IP_wrapper_o
@@ -239,6 +242,9 @@ module response_manager #(
         //  que soit la branche. Le W et les reponses en cours continuent, eux.
         if (bfate_hold_aw_i)
             resp_base.aw_ready = 1'b0;
+
+        if (aw_commit_i)
+            resp_base.aw_ready = resp_wrapper_iommu_i.aw_ready;
     end
 
     // -------------------------------------------------------------------------

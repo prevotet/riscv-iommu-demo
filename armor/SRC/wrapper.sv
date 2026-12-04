@@ -172,6 +172,7 @@ logic                   csr_wfate_q;      // CTRL[9] : sort de chaque AW, W des 
 logic                   csr_bfate_q;      // CTRL[10] : sort de chaque ecriture cote B, un B par AW
 logic                   csr_irqen_q;      // CTRL[11] : interruption armee (v13)
 logic                   csr_rfmcnt_q;     // CTRL[12] : moniteur de flux compte les transferts (v14)
+logic                   csr_awcommit_q;   // CTRL[13] : un AW presente en aval va au bout (revision JSA)
 
 // =============================================================================
 //  ABLATION DE SYNTHESE (tbl:mechcost, R1.2 de la revision JSA, 2026-12-04)
@@ -592,6 +593,35 @@ req_iommu_t req_rm;
 w_chan_t    wskid_w;
 logic       wskid_valid, wskid_ready;
 
+// -----------------------------------------------------------------------------
+//  AW_COMMIT  (CTRL[13], revision JSA, 2026-12-04)
+//
+//  LE DEFAUT, MESURE AU BANC. Un AW admis sur un verdict d'identite frais et bon
+//  est presente en aval ; l'aval met quelques cycles a le prendre ; un verdict
+//  de volume (debit, MSI) tombe entre-temps. request_manager coupait alors
+//  aw_valid en aval SANS aw_ready -- retrait interdit par AXI4 -- et
+//  response_manager fabriquait au meme cycle le aw_ready du maitre. SC04-MSI,
+//  DN_LAT=4 : 2 retraits sur 384 requetes. Jamais vu sur carte : le FIFO d'AW
+//  de axi_wr_pacer prend l'adresse aussitot et ferme la fenetre.
+//
+//  Pourquoi AW_HOLD_FIX (CTRL[3]) avait echoue : il tenait aw_valid en aval
+//  mais laissait le ready FABRIQUE cote maitre, qui retirait alors son AW
+//  lui-meme. Ici les deux cotes sont traites ensemble : un AW presente en aval
+//  au cycle precedent sans son ready reste presente, et le maitre recoit le
+//  VRAI aw_ready de l'aval. L'ecriture est donc admise -- W_FATE l'inscrit
+//  comme telle, puisque le handshake aval tombe dans le meme cycle -- et le
+//  blocage vaut a partir de la requete suivante.
+//
+//  Registre propre au mecanisme, et non dn_aw_v_q de l'observabilite : celle-ci
+//  disparait sous ARMOR_NO_OBSERVE.
+// -----------------------------------------------------------------------------
+logic aw_commit_q;
+always_ff @(posedge clk_i or negedge rst_ni) begin
+    if (!rst_ni) aw_commit_q <= 1'b0;
+    else         aw_commit_q <= csr_awcommit_q & req_wrapper_iommu_o.aw_valid
+                                               & ~resp_wrapper_iommu_i.aw_ready;
+end
+
 request_manager #(
     .req_iommu_t(req_iommu_t)
 )request_manager_module(
@@ -605,6 +635,7 @@ request_manager #(
     .w_pending_i(w_pending_sel),    // dette W : voir W_CAPDEBT apres l'etage
     .no_cut_aw_i(no_cut_aw),
     .no_cut_ar_i(no_cut_ar),
+    .aw_commit_i(aw_commit_q),      // AW_COMMIT : l'AW deja presente n'est pas coupe
     .txblock_en_i(csr_txblk_q),
     .hold_b_i(resp_hold_b),         // RESP_HOLD : un B fabrique est tenu
     .hold_r_i(resp_hold_r),         // RESP_HOLD : un R fabrique est tenu
@@ -971,6 +1002,7 @@ response_manager #(
     .bfate_take_i(bq_take),
     .bfate_id_i(bq_head_id),
     .bfate_hold_aw_i(bq_hold_aw),   // file pleine : le maitre attend
+    .aw_commit_i(aw_commit_q),      // AW_COMMIT : le maitre voit le vrai aw_ready
     .resp_wrapper_iommu_i(resp_wrapper_iommu_i),
     .resp_IP_wrapper_o(resp_IP_wrapper_o)
 );
@@ -1091,6 +1123,11 @@ response_delayer #(
 //                          a 1 requete par fenetre, un DMA legitime saturant
 //                          culmine a 4 sur 5,4 millions de fenetres, la tempete a
 //                          10 pour une moyenne de 4,9 -- et le seuil vaut 8. (v15)
+//                          b13 AW_COMMIT -- un AW presente en aval sans son
+//                          ready va au bout, et le maitre recoit le vrai
+//                          aw_ready : plus de retrait d'AW sous un verdict de
+//                          volume tardif. Voir aw_commit_q. A 0 (reset) :
+//                          comportement du v18. Valide au banc seulement.
 //                          b12 RFM_CNT -- request_flow_monitor compte les
 //                          TRANSFERTS d'adresse accomplis en aval au lieu des
 //                          FRONTS de handshake. A 0, comportement historique :
@@ -1499,6 +1536,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
         csr_bfate_q    <= 1'b0;   // reset : comportement historique
         csr_irqen_q    <= 1'b0;   // reset : aucune interruption tant qu'on ne l'arme pas
         csr_rfmcnt_q   <= 1'b0;   // reset : comptage historique par fronts
+        csr_awcommit_q <= 1'b0;   // reset : comportement evalue (v18)
         csr_thresh_q   <= 8'h0;   // reset : seuil de synthese (8)
         csr_window_q   <= 16'h0;  // reset : fenetre, en-vol et echecs de synthese
         csr_maxouts_q  <= 8'h0;
@@ -1537,6 +1575,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
                             csr_bfate_q    <= req_CPU_Wrapper__i.w.data[10] & CtrlKeep[10];
                             csr_irqen_q    <= req_CPU_Wrapper__i.w.data[11];
                             csr_rfmcnt_q   <= req_CPU_Wrapper__i.w.data[12];
+                            csr_awcommit_q <= req_CPU_Wrapper__i.w.data[13];
                             csr_thresh_q   <= req_CPU_Wrapper__i.w.data[23:16];
                         end
                         //  0x110 : les trois seuils reglables a l'execution.
@@ -2296,7 +2335,7 @@ always_comb begin
         5'd0:    csr_rdata = csr_id_cfg_q;
         5'd1:    csr_rdata = csr_msi_addr_q;
         5'd2:    csr_rdata = {40'h0, csr_thresh_q,
-                              3'b000, csr_rfmcnt_q, csr_irqen_q, csr_bfate_q, csr_wfate_q, csr_rhold_q, csr_wcap_q, csr_txblk_q, csr_fresh_q, csr_wskid_q,
+                              2'b00, csr_awcommit_q, csr_rfmcnt_q, csr_irqen_q, csr_bfate_q, csr_wfate_q, csr_rhold_q, csr_wcap_q, csr_txblk_q, csr_fresh_q, csr_wskid_q,
                               csr_awfix_q, 2'b00, csr_enforce_q};
         5'd3:    csr_rdata = armor_status;
         5'd4:    csr_rdata = csr_sticky_q;
