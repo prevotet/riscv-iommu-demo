@@ -5,6 +5,26 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-04 — **RÉVISION JSA-D-26-02130, branche `revision` : WP1, WP2, et le retrait d'AW corrigé au banc**
+>
+> **REPRENDRE ICI.** Plan des lots : `article_jsa/plan_revision.md`. Fait le 04/12, tout hors carte :
+>
+> - **WP1** (R1.2, `tbl:mechcost`) : ablation cumulative hors contexte, `armor/ooc/run_ablation.sh`,
+>   résumé `armor/ooc/ablation.txt`. Protocole 751 LUT / 576 FF (46 % / 50 %), identité 418 / 72,
+>   file de réponses profonde 474 / 301. Défines `ARMOR_CTRL_KEEP` / `ARMOR_SHALLOW_Q` : circuit
+>   inchangé sans eux, mais **l'empreinte RTL change → `bitstream.sh check bench` dira v18 périmé**
+>   alors que le circuit est le même ; à traiter avant les campagnes carte de WP3.
+> - **WP2** (R1.2, `fig:wskid`) : `WAVES_STEP=<pas> ./run_sim.sh 3` vide les signaux `fig_*` d'un
+>   seul pas ; VCD et figure dans `results/fig_wskid/`, `tools/fig_wskid.py`.
+> - **Retrait d'AW sous blocage de volume** — le « retrait résiduel sur AW » du § 5 bis, enfin
+>   corrigé : `CTRL[13] AW_COMMIT` (`aw_commit_q`, wrapper.sv). Un AW présenté en aval sans son
+>   ready reste présenté, et le maître reçoit le VRAI aw_ready (c'est ce qui manquait à AWFIX).
+>   Banc, référence + `AWCOMMIT=1`, `DN_LAT` 0..8 : SC04-MSI à `DN_LAT=4` passe de 2 retraits à 0
+>   (deux AW tenus, aux mêmes cycles) ; verdicts et alertes du banc identiques partout ailleurs.
+>   +1 bascule. Carte : 0 retrait d'AW sur 4 128 relevés `ARMORRETR` depuis le v18 — le FIFO d'AW
+>   d'`axi_wr_pacer` ferme la fenêtre. **Pas dans le v18** : l'article le dit (§4.5, §6.6).
+>   Journaux et VCD : `results/awcommit/`.
+
 > ### 2026-09-20 (nuit) — **CAMPAGNE D : 8 HEURES DE TRAFIC LÉGITIME, ZÉRO FAUSSE ALERTE**
 >
 > **REPRENDRE ICI.** `-DBENCH_ASOS_LONG -DASOS_HYST=1 -DARMOR_BFATE=1 -DLONG_MIN=480`, v18,
