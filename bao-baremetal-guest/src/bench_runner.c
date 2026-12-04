@@ -1743,7 +1743,11 @@ static void run_sc11(stats_t *st) {
 #ifndef BELOW_MGAP
 #define BELOW_MGAP   1024                /* fenetre du moniteur MSI */
 #endif
+#ifdef BELOW_DIAG37
+#define BELOW_NR 9
+#else
 #define BELOW_NR 7
+#endif
 typedef struct {
     const char *name;
     int      mode;       /* -1 : pas d'attaque */
@@ -1753,6 +1757,19 @@ typedef struct {
     unsigned maxouts;    /* borne d'en-vol, 0 = celle de la campagne */
 } below_row_t;
 static const below_row_t below_rows[BELOW_NR] = {
+#ifdef BELOW_ORDER2
+    /* Diagnostic du 37, ordre change : les lignes sans timeout du LHA d'abord,
+     * O15/O15R (ou le LHA expire) en dernier. */
+    { "NONE", -1,  0, 0,          0,  0 },
+    { "O2C",   5,  2, 0,          0,  3 },
+    { "M31",   6, 31, BELOW_MGAP, 0,  0 },
+    { "S02",   4,  0, 0,          0,  0 },
+    { "S04",   6,  0, 0,          0,  0 },
+    { "R7",    4,  7, BELOW_RGAP, 0,  0 },
+    { "M31R",  6, 31, BELOW_MGAP, 64, 0 },
+    { "O15",   5, 15, 0,          0,  0 },
+    { "O15R",  5, 15, 0,          16, 0 },
+#else
     { "NONE", -1,  0, 0,          0,  0 },
     { "R7",    4,  7, BELOW_RGAP, 0,  0 },
     { "O15",   5, 15, 0,          0,  0 },
@@ -1760,6 +1777,13 @@ static const below_row_t below_rows[BELOW_NR] = {
     { "O2C",   5,  2, 0,          0,  3 },
     { "M31",   6, 31, BELOW_MGAP, 0,  0 },
     { "M31R",  6, 31, BELOW_MGAP, 64, 0 },
+#ifdef BELOW_DIAG37
+    /* Diagnostic du 37 : SC02 et SC04 tels que run_scenario les joue
+     * (intensite de synthese, aucune attente), dans le meme cadre de tranches. */
+    { "S02",   4,  0, 0,          0,  0 },
+    { "S04",   6,  0, 0,          0,  0 },
+#endif
+#endif
 };
 typedef struct {
     uint64_t launches, v[8];             /* D S O M B b E ? */
@@ -1774,6 +1798,45 @@ static int below_vidx(char c) {
                  case 'M': return 3; case 'B': return 4; case 'b': return 5;
                  case 'E': return 6; default: return 7; }
 }
+
+#ifdef BELOW_DIAG37
+/* Sonde du 37 : fond arrete, 20 lectures ISOLEES du LHA, chacune remet ERROR a
+ * zero a son lancement. Dit si le regime rapide (txmin 23) est fait de reponses
+ * en erreur, ce que le bit verrouille du fond continu ne peut pas dire. */
+static void below_probe(const char *when) {
+    lha_bg_stop();
+    wait_done(lha_status);
+    int nerr = 0, ndone = 0;
+    uint64_t lsum = 0, lmin = ~0ULL, lmax = 0;
+    for (int i = 0; i < 20; i++) {
+        uint64_t ld = 0, lt = 0;
+        uint64_t st = fire_one('L', 0, LEGIT_DST, 1 /* lecture */, &ld, &lt);
+        if (st & ST_ERROR) nerr++;
+        if (st & ST_DONE)  ndone++;
+        lsum += lt; if (lt < lmin) lmin = lt; if (lt > lmax) lmax = lt;
+    }
+    printf("# BELOWPROBE,%s,n=20,done=%d,err=%d,lat_cpu_moy=%lu,min=%lu,max=%lu\r\n",
+           when, ndone, nerr, (unsigned long)(lsum / 20),
+           (unsigned long)lmin, (unsigned long)lmax);
+    /* Le meme sur le MHA, mode 0 : si lui aussi accelere, la cause est sur le
+     * chemin partage (IOMMU, memoire), pas dans le LHA ni dans son wrapper. */
+    armor_wrap_clear();
+    for (int i = 0; i < 20; i++) {
+        uint64_t ld = 0, lt = 0;
+        (void)fire_one('M', 0, LEGIT_DST, 1, &ld, &lt);
+    }
+    {
+        volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+        uint64_t n2 = w2[WRAP_LAT_N_OFF / 8], t2 = w2[WRAP_LAT_TX_SUM_OFF / 8];
+        uint64_t m2 = w2[WRAP_LAT_MINMAX_OFF / 8];
+        printf("# BELOWPROBE-MHA,%s,n=%lu,tx_moy=%lu,txmin=%lu,txmax=%lu\r\n", when,
+               (unsigned long)(uint32_t)n2,
+               (unsigned long)((uint32_t)n2 ? t2 / (uint32_t)n2 : 0),
+               (unsigned long)((m2 >> 32) & 0xFFFF), (unsigned long)((m2 >> 48) & 0xFFFF));
+    }
+    lha_bg_start();
+}
+#endif
 
 static void run_below(void) {
     volatile uint64_t *w1 = (volatile uint64_t *)WRAP1_BASE_ADDR;
@@ -1802,6 +1865,9 @@ static void run_below(void) {
         }
     }
     *mha_atk_count = 0;
+#ifdef BELOW_DIAG37
+    below_probe("avant");
+#endif
 
     for (int k = 0; k < BELOW_ROUNDS; k++) {
         for (int r = 0; r < BELOW_NR; r++) {
@@ -1816,6 +1882,20 @@ static void run_below(void) {
             w1[WRAP_CTRL_OFF / 8] = c;        w2[WRAP_CTRL_OFF / 8] = c;
             *mha_atk_count = (row->mode < 0) ? 0 : row->cnt;
             fence();
+            /* FOND LHA RELANCE PROPREMENT A CHAQUE TRANCHE (constate le 04/12).
+             * Le LHA clot une lecture sur son PREMIER beat et remet r_cnt a zero
+             * a chaque relance continue : la phase entre ses requetes et les
+             * beats residuels depend de l'historique. Un timeout du LHA (lignes
+             * O15) le fait passer a un regime ou il chevauche ses lectures --
+             * 23-24 cy/tx mesures au lieu de 37 -- et il y reste jusqu'au
+             * prochain arret. Sans cette relance, toute tranche jouee apres un
+             * O15 mesurait ce regime-la, et la reference NONE melangeait les deux.
+             * Arreter, attendre l'inactivite, relancer : c'est ce qui le remet
+             * dans l'etat du demarrage (verifie par sonde, puis SC02 a 37). */
+            lha_bg_stop();
+            wait_done(lha_status);
+            wait_cycles(1000);
+            lha_bg_start();
             armor_wrap_clear();
 
             uint64_t t0 = read_counter(), n_l = 0, vv[8] = {0};
@@ -1832,6 +1912,9 @@ static void run_below(void) {
 
             uint64_t ln  = w1[WRAP_LAT_N_OFF / 8];
             uint64_t ltx = w1[WRAP_LAT_TX_SUM_OFF / 8];
+            uint64_t lmm = w1[WRAP_LAT_MINMAX_OFF / 8];
+            uint64_t o1  = w1[WRAP_CNT_OUTS_OFF / 8];   /* [39:32] en-vol max du LHA */
+            uint64_t q1  = w1[WRAP_CNT_REQ_OFF / 8];    /* transferts amont | aval  */
             uint64_t req = w2[WRAP_CNT_REQ_OFF / 8];
             uint64_t stm = w2[WRAP_CNT_STORM_OFF / 8];
             uint64_t out = w2[WRAP_CNT_OUTS_OFF / 8];
@@ -1853,7 +1936,7 @@ static void run_below(void) {
              * entre tours sans refaire la campagne. */
             printf("# BELOWS,%d,%s,launch=%lu,D=%lu,S=%lu,O=%lu,M=%lu,B=%lu,b=%lu,E=%lu,U=%lu,"
                    "lha_n=%lu,lha_tx=%lu,cyc=%lu,up=%lu,dn=%lu,ep_s=%lu,ep_o=%lu,ep_m=%lu,"
-                   "reqmax=%u,outsmax=%u\r\n",
+                   "reqmax=%u,outsmax=%u,txmin=%lu,txmax=%lu,lha_st=0x%lx,w1_outsmax=%lu,w1_up=%lu,w1_dn=%lu\r\n",
                    k, row->name, (unsigned long)n_l,
                    (unsigned long)vv[0], (unsigned long)vv[1], (unsigned long)vv[2],
                    (unsigned long)vv[3], (unsigned long)vv[4], (unsigned long)vv[5],
@@ -1861,10 +1944,20 @@ static void run_below(void) {
                    (unsigned long)n1, (unsigned long)ltx, (unsigned long)cyc,
                    (unsigned long)(uint32_t)req, (unsigned long)(uint32_t)(req >> 32),
                    (unsigned long)(uint32_t)stm, (unsigned long)(uint32_t)out,
-                   (unsigned long)msi, rmax, omax);
+                   (unsigned long)msi, rmax, omax,
+                   (unsigned long)((lmm >> 32) & 0xFFFF),
+                   (unsigned long)((lmm >> 48) & 0xFFFF),
+                   /* STATUS du LHA : [2] ERROR est verrouille depuis le lancement
+                    * du fond continu -- une seule reponse en erreur suffit. */
+                   (unsigned long)*lha_status,
+                   (unsigned long)((o1 >> 32) & 0xFF),
+                   (unsigned long)(uint32_t)q1, (unsigned long)(uint32_t)(q1 >> 32));
         }
     }
 
+#ifdef BELOW_DIAG37
+    below_probe("apres");
+#endif
     /* Retour a la configuration de la campagne avant tout autre scenario. */
     *mha_atk_count = 0;
     w1[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;  w2[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;

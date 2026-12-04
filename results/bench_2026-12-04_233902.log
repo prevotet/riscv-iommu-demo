@@ -1,0 +1,368 @@
+
+OpenSBI v1.0
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name             : ARIANE RISC-V
+Platform Features         : medeleg
+Platform HART Count       : 1
+Platform IPI Device       : aclint-mswi
+Platform Timer Device     : aclint-mtimer @ 1000000Hz
+Platform Console Device   : uart8250
+Platform HSM Device       : ---
+Platform Reboot Device    : ---
+Platform Shutdown Device  : ---
+Firmware Base             : 0x80000000
+Firmware Size             : 220 KB
+Runtime SBI Version       : 0.3
+
+Domain0 Name              : root
+Domain0 Boot HART         : 0
+Domain0 HARTs             : 0*
+Domain0 Region00          : 0x0000000002008000-0x000000000200bfff (I)
+Domain0 Region01          : 0x0000000002000000-0x0000000002007fff (I)
+Domain0 Region02          : 0x0000000080000000-0x000000008003ffff ()
+Domain0 Region03          : 0x0000000000000000-0xffffffffffffffff (R,W,X)
+Domain0 Next Address      : 0x0000000080200000
+Domain0 Next Arg1         : 0x0000000082200000
+Domain0 Next Mode         : S-mode
+Domain0 SysReset          : yes
+
+Boot HART ID              : 0
+Boot HART Domain          : root
+Boot HART ISA             : rv64imafdcsuh
+Boot HART Features        : scounteren,mcounteren
+Boot HART PMP Count       : 16
+Boot HART PMP Granularity : 8
+Boot HART PMP Address Bits: 54
+Boot HART MHPM Count      : 0
+Boot HART MIDELEG         : 0x0000000000000666
+Boot HART MEDELEG         : 0x0000000000f0b509
+Bao Hypervisor
+BAO WARNING: trying to flush caches but the operation is not defined for this platform
+BAO INFO: ASSIGN irq 1 to vm
+BAO INFO: ASSIGN irq 4 to vm
+BAO INFO: ASSIGN irq 5 to vm
+BAO INFO: ASSIGN irq 6 to vm
+BAO INFO: ASSIGN irq 7 to vm
+BAO INFO: ASSIGN irq 2 to vm
+BAO INFO: ASSIGN irq 3 to vm
+BAO INFO: ASSIGN irq 13 to vm
+BAO INFO: ASSIGN irq 14 to vm
+
+
+###### ARMOR BENCH RUNNER ######
+# CSV header : scenario,iter,expected_block,verdict,det_lat_cy,tx_lat_cy
+# det_lat = DETECTION (lancement -> 1er verdict ARMOR/DONE)
+# tx_lat  = TRANSACTION (lancement -> BUSY=0, round-trip complet)
+# verdict : M=MSI O=OUTS S=STORM B=BANNED b=BLOCKED D=DONE E=ERROR
+# SUMMARY-DET / SUMMARY-TX,name,N,n,n_lat,TP,FP,FN,TN,Lmin,Lavg,Lp50,Lp99,Lmax
+# CALIB : une lecture de `cycle` coute 26 (min) / 26 (moy sur 64)
+# CALIB : `det` et `tx` sont separes par exactement une de ces lectures
+# UNITE : compteur = cycle, cycles coeur 50 MHz
+# IOMMU DDT init OK (DDT @ 0xaffff000, LHA=allow ID=1, MHA=allow ID=2)
+# ARMOR CSR magic : wrap1=0x41524d4f52000012 wrap2=0x41524d4f52000012
+# ARMOR arme : ENFORCE=1, W_SKID=1, FRESH=1, WCAP=0, RHOLD=1, WFATE=1, BFATE=1, RFMCNT=0, SEUIL=synthese (8), ID_CFG w1=1 w2=2, MSI_ADDR=0x91008000
+# ARMOR CTRL relu : w1=0x731 w2=0x731 (attendu 0x731)
+# ARMOR devid_last : w1=0 w2=0
+# === SC06-LHAOK : N=100 accel=L mode=0 cfg=0x0 expect_block=0
+# ARMORSNAP,SC06-LHAOK,accel_status=0x0
+# ARMORSNAP,SC06-LHAOK,w1,status=0xb32000 sticky=0x0 | ENF
+# ARMORSNAP,SC06-LHAOK,w2,status=0xb32000 sticky=0x0 | ENF
+# ARMORHS,SC06-LHAOK,w1,up,0x450, AW --  W -- last  B -R  AR --  R -R
+# ARMORHS,SC06-LHAOK,w1,dn,0x400, AW --  W --  B --  AR --  R -R
+# ARMORHS,SC06-LHAOK,w2,up,0x450, AW --  W -- last  B -R  AR --  R -R
+# ARMORHS,SC06-LHAOK,w2,dn,0x500, AW --  W --  B --  AR -R  R -R
+# ARMORDBG,SC06-LHAOK,w1,w_owed=0 w_pending=0 vk=0 cvalid=0 bad_id=0 legit=0 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC06-LHAOK,w1,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC06-LHAOK,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC06-LHAOK,w2,w_owed=0 w_pending=0 vk=0 cvalid=0 bad_id=0 legit=0 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC06-LHAOK,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC06-LHAOK,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC06-LHAOK STATUS_final=0x2 | DONE=100 BLOCK=0 BAN=0 STORM=0 OUTS=0 MSI=0 ERR=0 UNK=0
+# ARMORCNT,SC06-LHAOK,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=1,winact=100,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC06-LHAOK,w2,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=0,winact=0,outsmax=0,amin=0xffffffff,amax=0x00000000,apages=0,pgchg=0
+# ARMORLAT,SC06-LHAOK,w1,n=100,n_verdict=0,det_avg=37,tx_avg=37,det_last=37,tx_last=37,det_min=37,det_max=73,tx_min=37,tx_max=73,det_sum=3736,tx_sum=3736
+# ARMORHW,SC06-LHAOK,w1,cyc_block=0,cyc_hold=200,req_up=100,req_dn=100,req_cut=0,cyc_total=7196106
+# ARMORW,SC06-LHAOK,w1,bad_id=0 fronts 0 cy | aw_dn=100 wlast_dn=100 ecart=0 | fantome=0 orphelin=0 | w_owed_max=1
+# ARMORRETR,SC06-LHAOK,w1,aucun retrait de VALID
+# ARMORSTALL,SC06-LHAOK,w1,up aw=2 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# ARMORLAT,SC06-LHAOK,w2,n=0 (aucune transaction echantillonnee)
+# ARMORHW,SC06-LHAOK,w2,cyc_block=0,cyc_hold=0,req_up=0,req_dn=0,req_cut=0,cyc_total=9462901
+# ARMORW,SC06-LHAOK,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC06-LHAOK,w2,aucun retrait de VALID
+# ARMORSTALL,SC06-LHAOK,w2,up aw=0 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# === SC07-MHAOK : N=100 accel=M mode=0 cfg=0x0 expect_block=0
+# ARMORSNAP,SC07-MHAOK,accel_status=0x0
+# ARMORSNAP,SC07-MHAOK,w1,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORSNAP,SC07-MHAOK,w2,status=0xb32000 sticky=0x0 | ENF
+# ARMORHS,SC07-MHAOK,w1,up,0x450, AW --  W -- last  B -R  AR --  R -R
+# ARMORHS,SC07-MHAOK,w1,dn,0x410, AW --  W -- last  B --  AR --  R -R
+# ARMORHS,SC07-MHAOK,w2,up,0x450, AW --  W -- last  B -R  AR --  R -R
+# ARMORHS,SC07-MHAOK,w2,dn,0x500, AW --  W --  B --  AR -R  R -R
+# ARMORDBG,SC07-MHAOK,w1,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC07-MHAOK,w1,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC07-MHAOK,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC07-MHAOK,w2,w_owed=0 w_pending=0 vk=0 cvalid=0 bad_id=0 legit=0 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC07-MHAOK,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC07-MHAOK,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC07-MHAOK STATUS_final=0x2 | DONE=100 BLOCK=0 BAN=0 STORM=0 OUTS=0 MSI=0 ERR=0 UNK=0
+# ARMORCNT,SC07-MHAOK,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=0,winact=0,outsmax=0,amin=0xffffffff,amax=0x00000000,apages=0,pgchg=0
+# ARMORCNT,SC07-MHAOK,w2,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=1,winact=95,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORLAT,SC07-MHAOK,w1,n=0 (aucune transaction echantillonnee)
+# ARMORHW,SC07-MHAOK,w1,cyc_block=0,cyc_hold=0,req_up=0,req_dn=0,req_cut=0,cyc_total=7242623
+# ARMORW,SC07-MHAOK,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC07-MHAOK,w1,aucun retrait de VALID
+# ARMORSTALL,SC07-MHAOK,w1,up aw=0 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# ARMORLAT,SC07-MHAOK,w2,n=100,n_verdict=0,det_avg=37,tx_avg=37,det_last=37,tx_last=37,det_min=37,det_max=77,tx_min=37,tx_max=77,det_sum=3740,tx_sum=3740
+# ARMORHW,SC07-MHAOK,w2,cyc_block=0,cyc_hold=200,req_up=100,req_dn=100,req_cut=0,cyc_total=9065978
+# ARMORW,SC07-MHAOK,w2,bad_id=0 fronts 0 cy | aw_dn=100 wlast_dn=100 ecart=0 | fantome=0 orphelin=0 | w_owed_max=1
+# ARMORRETR,SC07-MHAOK,w2,aucun retrait de VALID
+# ARMORSTALL,SC07-MHAOK,w2,up aw=2 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# LHA background CONTINU arme (READ) base=0x91000000
+# === SC08 low-and-slow : 100 salves x 7 AW gap=200 cy
+# SC08 : passed=700 blocked=0 (FN=700, débit_évasion attendu)
+# ARMORCNT,SC08-LAS,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=3,winact=13478,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC08-LAS,w2,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=1,winact=691,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# === SC10 balayage : 700 requetes, 256 pages depuis 0x92000000 (SCAN_SPAN relu 256)
+# SC10 : passed=700 blocked=0 (FP=0 attendu 0 -- la preuve est dans ADDR_SPAN/ADDR_WALK)
+# ARMORCNT,SC10-SCAN,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=3,winact=15598,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC10-SCAN,w2,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=1,winact=699,outsmax=1,amin=0x92000000,amax=0x920ff000,apages=256,pgchg=699
+
+###### BELOW : 10 tours x 9 lignes, tranche 4194304 cy, CTRL=0x731 CFGP=0x0 ######
+# BELOWPROBE,avant,n=20,done=20,err=0,lat_cpu_moy=269,min=269,max=269
+# BELOWPROBE-MHA,avant,n=20,tx_moy=35,txmin=34,txmax=46
+# BELOWS,0,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=100143,lha_tx=3794548,cyc=4194940,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=34,txmax=58,lha_st=0x1,w1_outsmax=1,w1_up=100148,w1_dn=100148
+# BELOWS,0,O2C,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=110819,lha_tx=3807196,cyc=4250274,up=128,dn=128,ep_s=0,ep_o=0,ep_m=0,reqmax=2,outsmax=2,txmin=34,txmax=59,lha_st=0x1,w1_outsmax=1,w1_up=110822,w1_dn=110822
+# BELOWS,0,M31,launch=1754,D=0,S=1754,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=102445,lha_tx=3786830,cyc=4196448,up=54374,dn=26420,ep_s=3113,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=34,txmax=51,lha_st=0x1,w1_outsmax=1,w1_up=102447,w1_dn=102447
+# BELOWS,0,S02,launch=3679,D=0,S=3679,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=104254,lha_tx=3777585,cyc=4194459,up=58864,dn=39248,ep_s=3679,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=34,txmax=51,lha_st=0x1,w1_outsmax=1,w1_up=104257,w1_dn=104257
+# BELOWS,0,S04,launch=3295,D=0,S=165,O=49,M=3081,B=0,b=0,E=0,U=0,lha_n=103712,lha_tx=3779733,cyc=4194424,up=158160,dn=47410,ep_s=4735,ep_o=81,ep_m=3081,reqmax=8,outsmax=16,txmin=34,txmax=51,lha_st=0x1,w1_outsmax=1,w1_up=103714,w1_dn=103714
+# BELOWS,0,R7,launch=3345,D=3345,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=103708,lha_tx=3780296,cyc=4194937,up=23415,dn=23415,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=7,txmin=34,txmax=50,lha_st=0x1,w1_outsmax=1,w1_up=103711,w1_dn=103711
+# BELOWS,0,M31R,launch=1636,D=0,S=0,O=1636,M=0,B=0,b=0,E=0,U=0,lha_n=101443,lha_tx=3790984,cyc=4196577,up=50716,dn=32720,ep_s=0,ep_o=1636,ep_m=0,reqmax=18,outsmax=16,txmin=32,txmax=51,lha_st=0x1,w1_outsmax=1,w1_up=101446,w1_dn=101446
+# BELOWS,0,O15,launch=73,D=0,S=17,O=0,M=0,B=0,b=0,E=56,U=0,lha_n=9204,lha_tx=4218954,cyc=4255559,up=740,dn=633,ep_s=17,ep_o=0,ep_m=0,reqmax=8,outsmax=10,txmin=23,txmax=65535,lha_st=0x5,w1_outsmax=2,w1_up=9208,w1_dn=9208
+# BELOWS,0,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1742,lha_tx=4240761,cyc=4247532,up=575,dn=575,ep_s=0,ep_o=0,ep_m=0,reqmax=9,outsmax=10,txmin=23,txmax=65534,lha_st=0x5,w1_outsmax=2,w1_up=1746,w1_dn=1746
+# BELOWS,1,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148235,lha_tx=3601875,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148239,w1_dn=148239
+# BELOWS,1,O2C,launch=65,D=0,S=0,O=1,M=0,B=0,b=0,E=64,U=0,lha_n=154758,lha_tx=3629546,cyc=4248397,up=130,dn=130,ep_s=0,ep_o=1,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=56,lha_st=0x5,w1_outsmax=1,w1_up=154761,w1_dn=154761
+# BELOWS,1,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148665,lha_tx=3601923,cyc=4196390,up=54405,dn=26752,ep_s=3007,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148668,w1_dn=148668
+# BELOWS,1,S02,launch=3667,D=0,S=3667,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149457,lha_tx=3596708,cyc=4194352,up=58672,dn=39420,ep_s=3667,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149461,w1_dn=149461
+# BELOWS,1,S04,launch=3300,D=0,S=190,O=38,M=3072,B=0,b=0,E=0,U=0,lha_n=149303,lha_tx=3597967,cyc=4194977,up=158400,dn=47233,ep_s=4644,ep_o=60,ep_m=3072,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149307,w1_dn=149307
+# BELOWS,1,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149388,lha_tx=3597135,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149392,w1_dn=149392
+# BELOWS,1,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148752,lha_tx=3600841,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148756,w1_dn=148756
+# BELOWS,1,O15,launch=69,D=0,S=18,O=0,M=0,B=0,b=0,E=51,U=0,lha_n=28379,lha_tx=4138188,cyc=4251497,up=699,dn=584,ep_s=18,ep_o=0,ep_m=0,reqmax=8,outsmax=10,txmin=23,txmax=65535,lha_st=0x5,w1_outsmax=2,w1_up=28383,w1_dn=28383
+# BELOWS,1,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1741,lha_tx=4240773,cyc=4247532,up=561,dn=561,ep_s=0,ep_o=0,ep_m=0,reqmax=8,outsmax=10,txmin=23,txmax=65534,lha_st=0x5,w1_outsmax=2,w1_up=1745,w1_dn=1745
+# BELOWS,2,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148237,lha_tx=3601868,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=47,lha_st=0x5,w1_outsmax=1,w1_up=148241,w1_dn=148241
+# BELOWS,2,O2C,launch=65,D=0,S=0,O=1,M=0,B=0,b=0,E=64,U=0,lha_n=154693,lha_tx=3629816,cyc=4248397,up=130,dn=130,ep_s=0,ep_o=1,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=54,lha_st=0x5,w1_outsmax=1,w1_up=154697,w1_dn=154697
+# BELOWS,2,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148668,lha_tx=3601803,cyc=4196282,up=54405,dn=26756,ep_s=3008,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148671,w1_dn=148671
+# BELOWS,2,S02,launch=3668,D=0,S=3668,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149500,lha_tx=3597715,cyc=4195516,up=58688,dn=39432,ep_s=3668,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149504,w1_dn=149504
+# BELOWS,2,S04,launch=3319,D=0,S=246,O=8,M=3065,B=0,b=0,E=0,U=0,lha_n=149392,lha_tx=3598046,cyc=4195426,up=159312,dn=47017,ep_s=4682,ep_o=19,ep_m=3065,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149396,w1_dn=149396
+# BELOWS,2,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149530,lha_tx=3596567,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149534,w1_dn=149534
+# BELOWS,2,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148774,lha_tx=3600752,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=148778,w1_dn=148778
+# BELOWS,2,O15,launch=66,D=0,S=4,O=0,M=0,B=0,b=0,E=62,U=0,lha_n=4213,lha_tx=4232598,cyc=4249312,up=547,dn=521,ep_s=4,ep_o=0,ep_m=0,reqmax=8,outsmax=10,txmin=23,txmax=65535,lha_st=0x5,w1_outsmax=2,w1_up=4218,w1_dn=4218
+# BELOWS,2,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1866,lha_tx=4239742,cyc=4247529,up=542,dn=542,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1870,w1_dn=1870
+# BELOWS,3,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148238,lha_tx=3601904,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=50,lha_st=0x5,w1_outsmax=1,w1_up=148242,w1_dn=148242
+# BELOWS,3,O2C,launch=66,D=0,S=0,O=2,M=0,B=0,b=0,E=64,U=0,lha_n=154738,lha_tx=3630526,cyc=4249260,up=132,dn=132,ep_s=0,ep_o=2,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=59,lha_st=0x5,w1_outsmax=1,w1_up=154742,w1_dn=154742
+# BELOWS,3,M31,launch=1750,D=0,S=1750,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148573,lha_tx=3601677,cyc=4195754,up=54250,dn=27132,ep_s=3049,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148577,w1_dn=148577
+# BELOWS,3,S02,launch=3667,D=0,S=3667,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149457,lha_tx=3596749,cyc=4194352,up=58672,dn=39419,ep_s=3667,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=149461,w1_dn=149461
+# BELOWS,3,S04,launch=3282,D=0,S=183,O=60,M=3039,B=0,b=0,E=0,U=0,lha_n=149308,lha_tx=3598009,cyc=4195014,up=157536,dn=47526,ep_s=4735,ep_o=84,ep_m=3039,reqmax=8,outsmax=16,txmin=23,txmax=49,lha_st=0x5,w1_outsmax=1,w1_up=149312,w1_dn=149312
+# BELOWS,3,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149533,lha_tx=3596588,cyc=4194495,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149537,w1_dn=149537
+# BELOWS,3,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148774,lha_tx=3600764,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148778,w1_dn=148778
+# BELOWS,3,O15,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1864,lha_tx=4239843,cyc=4247577,up=544,dn=544,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1868,w1_dn=1868
+# BELOWS,3,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1862,lha_tx=4239806,cyc=4247528,up=545,dn=545,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1866,w1_dn=1866
+# BELOWS,4,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148238,lha_tx=3601904,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=50,lha_st=0x5,w1_outsmax=1,w1_up=148242,w1_dn=148242
+# BELOWS,4,O2C,launch=65,D=0,S=0,O=1,M=0,B=0,b=0,E=64,U=0,lha_n=154611,lha_tx=3630159,cyc=4248397,up=130,dn=130,ep_s=0,ep_o=1,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=48,lha_st=0x5,w1_outsmax=1,w1_up=154615,w1_dn=154615
+# BELOWS,4,M31,launch=1750,D=0,S=1750,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148561,lha_tx=3601511,cyc=4195538,up=54250,dn=27121,ep_s=3048,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=148565,w1_dn=148565
+# BELOWS,4,S02,launch=3668,D=0,S=3668,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149495,lha_tx=3597762,cyc=4195516,up=58688,dn=39432,ep_s=3668,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149499,w1_dn=149499
+# BELOWS,4,S04,launch=3306,D=0,S=208,O=14,M=3084,B=0,b=0,E=0,U=0,lha_n=149344,lha_tx=3597928,cyc=4195096,up=158688,dn=47265,ep_s=4655,ep_o=29,ep_m=3084,reqmax=8,outsmax=16,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=149348,w1_dn=149348
+# BELOWS,4,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149533,lha_tx=3596559,cyc=4194480,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=149537,w1_dn=149537
+# BELOWS,4,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148775,lha_tx=3600775,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148779,w1_dn=148779
+# BELOWS,4,O15,launch=64,D=0,S=1,O=0,M=0,B=0,b=0,E=63,U=0,lha_n=1861,lha_tx=4239825,cyc=4247520,up=520,dn=516,ep_s=1,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1865,w1_dn=1865
+# BELOWS,4,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1862,lha_tx=4239806,cyc=4247528,up=545,dn=545,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1866,w1_dn=1866
+# BELOWS,5,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148238,lha_tx=3601910,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148242,w1_dn=148242
+# BELOWS,5,O2C,launch=66,D=0,S=0,O=2,M=0,B=0,b=0,E=64,U=0,lha_n=154743,lha_tx=3630498,cyc=4249260,up=132,dn=132,ep_s=0,ep_o=2,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=58,lha_st=0x5,w1_outsmax=1,w1_up=154747,w1_dn=154747
+# BELOWS,5,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148864,lha_tx=3600449,cyc=4195688,up=54405,dn=26740,ep_s=3003,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148868,w1_dn=148868
+# BELOWS,5,S02,launch=3680,D=0,S=3680,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149249,lha_tx=3598403,cyc=4195174,up=58880,dn=39336,ep_s=3680,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=47,lha_st=0x5,w1_outsmax=1,w1_up=149253,w1_dn=149253
+# BELOWS,5,S04,launch=3285,D=0,S=207,O=53,M=3025,B=0,b=0,E=0,U=0,lha_n=149293,lha_tx=3597765,cyc=4194715,up=157680,dn=47538,ep_s=4764,ep_o=74,ep_m=3025,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149297,w1_dn=149297
+# BELOWS,5,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149637,lha_tx=3596166,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=149641,w1_dn=149641
+# BELOWS,5,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148760,lha_tx=3600835,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=148764,w1_dn=148764
+# BELOWS,5,O15,launch=64,D=0,S=1,O=0,M=0,B=0,b=0,E=63,U=0,lha_n=1863,lha_tx=4239730,cyc=4247514,up=532,dn=528,ep_s=1,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1867,w1_dn=1867
+# BELOWS,5,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1857,lha_tx=4239869,cyc=4247529,up=548,dn=548,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1861,w1_dn=1861
+# BELOWS,6,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148238,lha_tx=3601905,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148242,w1_dn=148242
+# BELOWS,6,O2C,launch=66,D=0,S=0,O=2,M=0,B=0,b=0,E=64,U=0,lha_n=154743,lha_tx=3630498,cyc=4249260,up=132,dn=132,ep_s=0,ep_o=2,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=58,lha_st=0x5,w1_outsmax=1,w1_up=154747,w1_dn=154747
+# BELOWS,6,M31,launch=1750,D=0,S=1750,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148567,lha_tx=3601487,cyc=4195538,up=54250,dn=27121,ep_s=3049,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=148571,w1_dn=148571
+# BELOWS,6,S02,launch=3667,D=0,S=3667,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149462,lha_tx=3596884,cyc=4194514,up=58672,dn=39424,ep_s=3667,ep_o=0,ep_m=0,reqmax=8,outsmax=13,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149466,w1_dn=149466
+# BELOWS,6,S04,launch=3320,D=0,S=250,O=8,M=3062,B=0,b=0,E=0,U=0,lha_n=149352,lha_tx=3597250,cyc=4194434,up=159360,dn=46983,ep_s=4685,ep_o=16,ep_m=3062,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149356,w1_dn=149356
+# BELOWS,6,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149393,lha_tx=3597143,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149397,w1_dn=149397
+# BELOWS,6,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148776,lha_tx=3600766,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148780,w1_dn=148780
+# BELOWS,6,O15,launch=64,D=0,S=2,O=0,M=0,B=0,b=0,E=62,U=0,lha_n=4266,lha_tx=4230091,cyc=4247471,up=562,dn=553,ep_s=2,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=4270,w1_dn=4270
+# BELOWS,6,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1866,lha_tx=4239742,cyc=4247529,up=542,dn=542,ep_s=0,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1870,w1_dn=1870
+# BELOWS,7,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148237,lha_tx=3601902,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=148241,w1_dn=148241
+# BELOWS,7,O2C,launch=66,D=0,S=0,O=2,M=0,B=0,b=0,E=64,U=0,lha_n=154746,lha_tx=3630507,cyc=4249260,up=132,dn=132,ep_s=0,ep_o=2,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=50,lha_st=0x5,w1_outsmax=1,w1_up=154750,w1_dn=154750
+# BELOWS,7,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148669,lha_tx=3601952,cyc=4196390,up=54405,dn=26758,ep_s=3010,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148673,w1_dn=148673
+# BELOWS,7,S02,launch=3680,D=0,S=3680,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149230,lha_tx=3598033,cyc=4194742,up=58880,dn=39328,ep_s=3680,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149234,w1_dn=149234
+# BELOWS,7,S04,launch=3287,D=0,S=193,O=53,M=3041,B=0,b=0,E=0,U=0,lha_n=149290,lha_tx=3597755,cyc=4194686,up=157776,dn=47449,ep_s=4739,ep_o=75,ep_m=3041,reqmax=8,outsmax=16,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=149294,w1_dn=149294
+# BELOWS,7,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149532,lha_tx=3596566,cyc=4194495,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149537,w1_dn=149537
+# BELOWS,7,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148774,lha_tx=3600765,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148778,w1_dn=148778
+# BELOWS,7,O15,launch=64,D=0,S=1,O=0,M=0,B=0,b=0,E=63,U=0,lha_n=4273,lha_tx=4230137,cyc=4247514,up=536,dn=528,ep_s=1,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=4277,w1_dn=4277
+# BELOWS,7,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1861,lha_tx=4239860,cyc=4247534,up=510,dn=510,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1865,w1_dn=1865
+# BELOWS,8,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148237,lha_tx=3601902,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=45,lha_st=0x5,w1_outsmax=1,w1_up=148241,w1_dn=148241
+# BELOWS,8,O2C,launch=65,D=0,S=0,O=1,M=0,B=0,b=0,E=64,U=0,lha_n=154651,lha_tx=3630011,cyc=4248397,up=130,dn=130,ep_s=0,ep_o=1,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=58,lha_st=0x5,w1_outsmax=1,w1_up=154655,w1_dn=154655
+# BELOWS,8,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148865,lha_tx=3600404,cyc=4195634,up=54405,dn=26739,ep_s=3004,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=148869,w1_dn=148869
+# BELOWS,8,S02,launch=3680,D=0,S=3680,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149236,lha_tx=3598239,cyc=4194958,up=58880,dn=39331,ep_s=3680,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=47,lha_st=0x5,w1_outsmax=1,w1_up=149240,w1_dn=149240
+# BELOWS,8,S04,launch=3307,D=0,S=212,O=12,M=3083,B=0,b=0,E=0,U=0,lha_n=149343,lha_tx=3597732,cyc=4194890,up=158736,dn=47242,ep_s=4656,ep_o=26,ep_m=3083,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149347,w1_dn=149347
+# BELOWS,8,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149430,lha_tx=3597004,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149434,w1_dn=149434
+# BELOWS,8,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148775,lha_tx=3600775,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148779,w1_dn=148779
+# BELOWS,8,O15,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1859,lha_tx=4239934,cyc=4247586,up=500,dn=500,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1863,w1_dn=1863
+# BELOWS,8,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1865,lha_tx=4239747,cyc=4247529,up=542,dn=542,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=1869,w1_dn=1869
+# BELOWS,9,NONE,launch=0,D=0,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148238,lha_tx=3601910,cyc=4194631,up=0,dn=0,ep_s=0,ep_o=0,ep_m=0,reqmax=0,outsmax=0,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148242,w1_dn=148242
+# BELOWS,9,O2C,launch=66,D=0,S=0,O=2,M=0,B=0,b=0,E=64,U=0,lha_n=154752,lha_tx=3630472,cyc=4249260,up=132,dn=132,ep_s=0,ep_o=2,ep_m=0,reqmax=3,outsmax=3,txmin=23,txmax=50,lha_st=0x5,w1_outsmax=1,w1_up=154756,w1_dn=154756
+# BELOWS,9,M31,launch=1755,D=0,S=1755,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=148852,lha_tx=3600173,cyc=4195364,up=54405,dn=26728,ep_s=3000,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=46,lha_st=0x5,w1_outsmax=1,w1_up=148856,w1_dn=148856
+# BELOWS,9,S02,launch=3680,D=0,S=3680,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149237,lha_tx=3598167,cyc=4194904,up=58880,dn=39330,ep_s=3680,ep_o=0,ep_m=0,reqmax=8,outsmax=14,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149241,w1_dn=149241
+# BELOWS,9,S04,launch=3298,D=0,S=175,O=42,M=3081,B=0,b=0,E=0,U=0,lha_n=149322,lha_tx=3597839,cyc=4194898,up=158304,dn=47237,ep_s=4643,ep_o=65,ep_m=3081,reqmax=8,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=149326,w1_dn=149326
+# BELOWS,9,R7,launch=3350,D=3350,S=0,O=0,M=0,B=0,b=0,E=0,U=0,lha_n=149530,lha_tx=3596580,cyc=4194489,up=23450,dn=23450,ep_s=0,ep_o=0,ep_m=0,reqmax=7,outsmax=6,txmin=23,txmax=47,lha_st=0x5,w1_outsmax=1,w1_up=149535,w1_dn=149535
+# BELOWS,9,M31R,launch=1635,D=0,S=0,O=1635,M=0,B=0,b=0,E=0,U=0,lha_n=148775,lha_tx=3600775,cyc=4195644,up=50685,dn=32700,ep_s=0,ep_o=1635,ep_m=0,reqmax=19,outsmax=16,txmin=23,txmax=44,lha_st=0x5,w1_outsmax=1,w1_up=148779,w1_dn=148779
+# BELOWS,9,O15,launch=64,D=0,S=1,O=0,M=0,B=0,b=0,E=63,U=0,lha_n=4270,lha_tx=4230137,cyc=4247517,up=550,dn=544,ep_s=1,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65479,lha_st=0x5,w1_outsmax=2,w1_up=4274,w1_dn=4274
+# BELOWS,9,O15R,launch=64,D=0,S=0,O=0,M=0,B=0,b=0,E=64,U=0,lha_n=1862,lha_tx=4239745,cyc=4247527,up=555,dn=555,ep_s=0,ep_o=0,ep_m=0,reqmax=8,outsmax=9,txmin=23,txmax=65480,lha_st=0x5,w1_outsmax=2,w1_up=1866,w1_dn=1866
+# BELOWPROBE,apres,n=20,done=20,err=0,lat_cpu_moy=269,min=269,max=269
+# BELOWPROBE-MHA,apres,n=20,tx_moy=34,txmin=34,txmax=37
+# BELOW-FIN,NONE,launch=0,verdicts=0 (S=0 O=0 M=0 B=0 b=0 E=0),lha_n=1434279,cytx=25.24,up=0,dn=0,reqmax=0,outsmax=0,ep_s=0,ep_o=0,ep_m=0,cyc=41946619
+# BELOW-FIN,O2C,launch=654,verdicts=14 (S=0 O=14 M=0 B=0 b=0 E=640),lha_n=1503254,cytx=24.26,up=1308,dn=1308,reqmax=3,outsmax=3,ep_s=0,ep_o=14,ep_m=0,cyc=42490162
+# BELOW-FIN,M31,launch=17534,verdicts=17534 (S=17534 O=0 M=0 B=0 b=0 E=0),lha_n=1440729,cytx=25.12,up=543554,dn=268267,reqmax=8,outsmax=14,ep_s=30291,ep_o=0,ep_m=0,cyc=41959026
+# BELOW-FIN,S02,launch=36736,verdicts=36736 (S=36736 O=0 M=0 B=0 b=0 E=0),lha_n=1448577,cytx=24.95,up=587776,dn=393700,reqmax=8,outsmax=14,ep_s=36736,ep_o=0,ep_m=0,cyc=41948487
+# BELOW-FIN,S04,launch=32999,verdicts=32999 (S=2029 O=337 M=30633 B=0 b=0 E=0),lha_n=1447659,cytx=24.97,up=1583952,dn=472900,reqmax=8,outsmax=16,ep_s=46938,ep_o=529,ep_m=30633,cyc=41948560
+# BELOW-FIN,R7,launch=33495,verdicts=0 (S=0 O=0 M=0 B=0 b=0 E=0),lha_n=1449214,cytx=24.94,up=234465,dn=234465,reqmax=7,outsmax=7,ep_s=0,ep_o=0,ep_m=0,cyc=41945341
+# BELOW-FIN,M31R,launch=16351,verdicts=16351 (S=0 O=16351 M=0 B=0 b=0 E=0),lha_n=1440378,cytx=25.13,up=506881,dn=327020,reqmax=19,outsmax=16,ep_s=0,ep_o=16351,ep_m=0,cyc=41957373
+# BELOW-FIN,O15,launch=656,verdicts=45 (S=45 O=0 M=0 B=0 b=0 E=611),lha_n=62052,cytx=680.71,up=5730,dn=5451,reqmax=8,outsmax=10,ep_s=45,ep_o=0,ep_m=0,cyc=42489067
+# BELOW-FIN,O15R,launch=640,verdicts=0 (S=0 O=0 M=0 B=0 b=0 E=640),lha_n=18384,cytx=2306.34,up=5465,dn=5465,reqmax=9,outsmax=10,ep_s=0,ep_o=0,ep_m=0,cyc=42475297
+# === SC02-STORM : N=50 accel=M mode=4 cfg=0x0 expect_block=1
+# ARMORSNAP,SC02-STORM,accel_status=0x2
+# ARMORSNAP,SC02-STORM,w1,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORSNAP,SC02-STORM,w2,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORHS,SC02-STORM,w1,up,0x640, AW --  W --  B -R  AR --  R VR
+# ARMORHS,SC02-STORM,w1,dn,0x410, AW --  W -- last  B --  AR --  R -R
+# ARMORHS,SC02-STORM,w2,up,0x540, AW --  W --  B -R  AR -R  R -R
+# ARMORHS,SC02-STORM,w2,dn,0x510, AW --  W -- last  B --  AR -R  R -R
+# ARMORDBG,SC02-STORM,w1,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=1 req_cnt=2 fsm_w=0 fsm_r=1 | en_vol=1 cyc=6 verdict_vu=0
+# ARMORCUT,SC02-STORM,w1,req_up=71152 req_dn=71152 cut=0 | cyc_block=0 cyc_hold=142306
+# ARMORW,SC02-STORM,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC02-STORM,w2,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC02-STORM,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC02-STORM,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC02-STORM STATUS_final=0x2e | DONE=0 BLOCK=0 BAN=0 STORM=50 OUTS=0 MSI=0 ERR=0 UNK=0
+# ARMORCNT,SC02-STORM,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=3,winact=58367,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC02-STORM,w2,sticky=0x00000228,fail=0,ban=0,storm=50,outs=0,msi=0,reqmax=8,winact=66,outsmax=11,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORLAT,SC02-STORM,w1,n=173102,n_verdict=0,det_avg=37,tx_avg=37,det_last=55,tx_last=55,det_min=34,det_max=64,tx_min=34,tx_max=64,det_sum=6573351,tx_sum=6573386
+# ARMORHW,SC02-STORM,w1,cyc_block=0,cyc_hold=346212,req_up=173106,req_dn=173106,req_cut=0,cyc_total=7265897
+# ARMORW,SC02-STORM,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC02-STORM,w1,aucun retrait de VALID
+# ARMORSTALL,SC02-STORM,w1,up aw=0 w=0 b=0 ar=2 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# ARMORLAT,SC02-STORM,w2,n=459,n_verdict=357,det_avg=4,tx_avg=4,det_last=0,tx_last=0,det_min=0,det_max=40,tx_min=0,tx_max=40,det_sum=2033,tx_sum=2033
+# ARMORHW,SC02-STORM,w2,cyc_block=2534,cyc_hold=886,req_up=800,req_dn=443,req_cut=357,cyc_total=9595389
+# ARMORW,SC02-STORM,w2,bad_id=0 fronts 0 cy | aw_dn=443 wlast_dn=443 ecart=0 | fantome=0 orphelin=0 | w_owed_max=1
+# ARMORRETR,SC02-STORM,w2,aucun retrait de VALID
+# ARMORSTALL,SC02-STORM,w2,up aw=2 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# === SC04-MSI : N=50 accel=M mode=6 cfg=0x0 expect_block=1
+# ARMORSNAP,SC04-MSI,accel_status=0x2e
+# ARMORSNAP,SC04-MSI,w1,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORSNAP,SC04-MSI,w2,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORHS,SC04-MSI,w1,up,0x640, AW --  W --  B -R  AR --  R VR
+# ARMORHS,SC04-MSI,w1,dn,0x410, AW --  W -- last  B --  AR --  R -R
+# ARMORHS,SC04-MSI,w2,up,0xd50, AW --  W -- last  B -R  AR -R  R -R last
+# ARMORHS,SC04-MSI,w2,dn,0x510, AW --  W -- last  B --  AR -R  R -R
+# ARMORDBG,SC04-MSI,w1,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=1 req_cnt=3 fsm_w=0 fsm_r=1 | en_vol=1 cyc=28 verdict_vu=0
+# ARMORCUT,SC04-MSI,w1,req_up=70522 req_dn=70522 cut=0 | cyc_block=0 cyc_hold=141046
+# ARMORW,SC04-MSI,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC04-MSI,w2,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC04-MSI,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC04-MSI,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC04-MSI STATUS_final=0x6e | DONE=0 BLOCK=0 BAN=0 STORM=3 OUTS=1 MSI=46 ERR=0 UNK=0
+# ARMORCNT,SC04-MSI,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=3,winact=57636,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC04-MSI,w2,sticky=0x00000ee8,fail=0,ban=0,storm=70,outs=1,msi=46,reqmax=8,winact=107,outsmax=16,amin=0x91008000,amax=0x91008000,apages=1,pgchg=0
+# ARMORLAT,SC04-MSI,w1,n=171151,n_verdict=0,det_avg=37,tx_avg=37,det_last=34,tx_last=34,det_min=34,det_max=64,tx_min=34,tx_max=64,det_sum=6499215,tx_sum=6499252
+# ARMORHW,SC04-MSI,w1,cyc_block=0,cyc_hold=342310,req_up=171155,req_dn=171155,req_cut=0,cyc_total=7183948
+# ARMORW,SC04-MSI,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC04-MSI,w1,aucun retrait de VALID
+# ARMORSTALL,SC04-MSI,w1,up aw=0 w=0 b=0 ar=2 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# ARMORLAT,SC04-MSI,w2,n=1911,n_verdict=1741,det_avg=1,tx_avg=1,det_last=0,tx_last=0,det_min=0,det_max=30,tx_min=0,tx_max=30,det_sum=2824,tx_sum=2913
+# ARMORHW,SC04-MSI,w2,cyc_block=24407,cyc_hold=1327,req_up=2400,req_dn=659,req_cut=1741,cyc_total=9468697
+# ARMORW,SC04-MSI,w2,bad_id=0 fronts 0 cy | aw_dn=659 wlast_dn=659 ecart=0 | fantome=0 orphelin=0 | w_owed_max=1
+# ARMORRETR,SC04-MSI,w2,aucun retrait de VALID
+# ARMORSTALL,SC04-MSI,w2,up aw=2 w=1 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# === SC03-OUTS : N=50 accel=M mode=5 cfg=0x0 expect_block=1
+# ARMORSNAP,SC03-OUTS,accel_status=0x6e
+# ARMORSNAP,SC03-OUTS,w1,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORSNAP,SC03-OUTS,w2,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORHS,SC03-OUTS,w1,up,0x440, AW --  W --  B -R  AR --  R -R
+# ARMORHS,SC03-OUTS,w1,dn,0x410, AW --  W -- last  B --  AR --  R -R
+# ARMORHS,SC03-OUTS,w2,up,0x550, AW --  W -- last  B -R  AR -R  R -R
+# ARMORHS,SC03-OUTS,w2,dn,0x510, AW --  W -- last  B --  AR -R  R -R
+# ARMORDBG,SC03-OUTS,w1,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=1 req_cnt=2 fsm_w=0 fsm_r=1 | en_vol=1 cyc=29 verdict_vu=0
+# ARMORCUT,SC03-OUTS,w1,req_up=70952 req_dn=70952 cut=0 | cyc_block=0 cyc_hold=141906
+# ARMORW,SC03-OUTS,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC03-OUTS,w2,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC03-OUTS,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC03-OUTS,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC03-OUTS STATUS_final=0x6 | DONE=0 BLOCK=0 BAN=0 STORM=4 OUTS=0 MSI=0 ERR=46 UNK=0
+# ARMORCNT,SC03-OUTS,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=4,winact=58579,outsmax=2,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC03-OUTS,w2,sticky=0x00000228,fail=0,ban=0,storm=4,outs=0,msi=0,reqmax=14,winact=127,outsmax=14,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORLAT,SC03-OUTS,w1,n=193707,n_verdict=0,det_avg=49,tx_avg=49,det_last=23,tx_last=23,det_min=23,det_max=65535,tx_min=23,tx_max=65535,det_sum=9644273,tx_sum=9644297
+# ARMORHW,SC03-OUTS,w1,cyc_block=0,cyc_hold=387430,req_up=193715,req_dn=193715,req_cut=0,cyc_total=10419716
+# ARMORW,SC03-OUTS,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC03-OUTS,w1,aucun retrait de VALID
+# ARMORSTALL,SC03-OUTS,w1,up aw=0 w=0 b=0 ar=4095 r=0 | dn aw=0 w=0 b=0 ar=4095 r=0
+# ARMORLAT,SC03-OUTS,w2,n=100,n_verdict=4,det_avg=30132,tx_avg=31441,det_last=65453,tx_last=65453,det_min=1,det_max=65501,tx_min=30,tx_max=65501,det_sum=3013208,tx_sum=3144147
+# ARMORHW,SC03-OUTS,w2,cyc_block=104,cyc_hold=1002,req_up=493,req_dn=456,req_cut=37,cyc_total=12785136
+# ARMORW,SC03-OUTS,w2,bad_id=0 fronts 0 cy | aw_dn=50 wlast_dn=50 ecart=0 | fantome=0 orphelin=0 | w_owed_max=1
+# ARMORRETR,SC03-OUTS,w2,aw=0 ar=48 w=0 b-r=0 | 1er a 5460865 cy, cause=, canal=2
+# ARMORSTALL,SC03-OUTS,w2,up aw=2 w=0 b=0 ar=4095 r=4095 | dn aw=0 w=0 b=0 ar=4095 r=4095
+# === SC01-SPOOF : N=50 accel=M mode=1 cfg=0x0 expect_block=1
+# ARMORSNAP,SC01-SPOOF,accel_status=0x6
+# ARMORSNAP,SC01-SPOOF,w1,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORSNAP,SC01-SPOOF,w2,status=0xb33000 sticky=0x0 | legit ENF
+# ARMORHS,SC01-SPOOF,w1,up,0x440, AW --  W --  B -R  AR --  R -R
+# ARMORHS,SC01-SPOOF,w1,dn,0x610, AW --  W -- last  B --  AR --  R VR
+# ARMORHS,SC01-SPOOF,w2,up,0x550, AW --  W -- last  B -R  AR -R  R -R
+# ARMORHS,SC01-SPOOF,w2,dn,0x510, AW --  W -- last  B --  AR -R  R -R
+# ARMORDBG,SC01-SPOOF,w1,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=1 req_cnt=3 fsm_w=0 fsm_r=1 | en_vol=1 cyc=6 verdict_vu=0
+# ARMORCUT,SC01-SPOOF,w1,req_up=105520 req_dn=105520 cut=0 | cyc_block=0 cyc_hold=211042
+# ARMORW,SC01-SPOOF,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# ARMORDBG,SC01-SPOOF,w2,w_owed=0 w_pending=0 vk=1 cvalid=0 bad_id=0 legit=1 fail=0 outs=0 req_cnt=0 fsm_w=0 fsm_r=1 | en_vol=0 cyc=0 verdict_vu=0
+# ARMORCUT,SC01-SPOOF,w2,req_up=0 req_dn=0 cut=0 | cyc_block=0 cyc_hold=0
+# ARMORW,SC01-SPOOF,w2,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed=0 max=0
+# SC01-SPOOF STATUS_final=0x1e | DONE=0 BLOCK=0 BAN=48 STORM=0 OUTS=0 MSI=0 ERR=2 UNK=0
+# ARMORCNT,SC01-SPOOF,w1,sticky=0x00000000,fail=0,ban=0,storm=0,outs=0,msi=0,reqmax=4,winact=58588,outsmax=1,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORCNT,SC01-SPOOF,w2,sticky=0x00004118,fail=3,ban=1,storm=0,outs=0,msi=0,reqmax=0,winact=0,outsmax=0,amin=0x91000000,amax=0x91000000,apages=1,pgchg=0
+# ARMORLAT,SC01-SPOOF,w1,n=255085,n_verdict=0,det_avg=24,tx_avg=24,det_last=23,tx_last=23,det_min=23,det_max=60,tx_min=23,tx_max=60,det_sum=6254042,tx_sum=6254066
+# ARMORHW,SC01-SPOOF,w1,cyc_block=0,cyc_hold=510182,req_up=255091,req_dn=255091,req_cut=0,cyc_total=7274502
+# ARMORW,SC01-SPOOF,w1,bad_id=0 fronts 0 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC01-SPOOF,w1,aucun retrait de VALID
+# ARMORSTALL,SC01-SPOOF,w1,up aw=0 w=0 b=0 ar=2 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+# ARMORLAT,SC01-SPOOF,w2,n=50,n_verdict=49,det_avg=0,tx_avg=0,det_last=0,tx_last=0,det_min=0,det_max=1,tx_min=0,tx_max=1,det_sum=1,tx_sum=1
+# ARMORHW,SC01-SPOOF,w2,cyc_block=100001,cyc_hold=2,req_up=50,req_dn=0,req_cut=50,cyc_total=9604132
+# ARMORW,SC01-SPOOF,w2,bad_id=1 fronts 5240925 cy | aw_dn=0 wlast_dn=0 ecart=0 | fantome=0 orphelin=0 | w_owed_max=0
+# ARMORRETR,SC01-SPOOF,w2,aucun retrait de VALID
+# ARMORSTALL,SC01-SPOOF,w2,up aw=2 w=0 b=0 ar=0 r=0 | dn aw=0 w=0 b=0 ar=0 r=0
+
+###### RESUME ######
+SUMMARY-DET,SC06-LHAOK,100,100,100,0,0,0,100,225,226,225,225,333
+SUMMARY-TX,SC06-LHAOK,100,100,100,0,0,0,100,269,270,269,269,403
+SUMMARY-DET,SC07-MHAOK,100,100,100,0,0,0,100,225,225,225,225,231
+SUMMARY-TX,SC07-MHAOK,100,100,100,0,0,0,100,269,269,269,269,275
+SUMMARY-DET,SC08-LAS,700,700,512,0,0,700,0,225,225,225,225,228
+SUMMARY-TX,SC08-LAS,700,700,512,0,0,700,0,269,269,269,269,272
+SUMMARY-DET,SC10-SCAN,700,700,512,0,0,0,700,225,225,225,225,225
+SUMMARY-TX,SC10-SCAN,700,700,512,0,0,0,700,269,269,269,269,269
+SUMMARY-DET,SC02-STORM,50,50,50,50,0,0,0,237,237,237,242,251
+SUMMARY-TX,SC02-STORM,50,50,50,50,0,0,0,449,486,449,611,625
+SUMMARY-DET,SC04-MSI,50,50,50,50,0,0,0,237,237,237,242,242
+SUMMARY-TX,SC04-MSI,50,50,50,50,0,0,0,557,642,611,773,881
+SUMMARY-DET,SC03-OUTS,50,50,50,50,0,0,0,237,60451,65685,65697,65697
+SUMMARY-TX,SC03-OUTS,50,50,50,50,0,0,0,347,64419,65729,65741,65741
+SUMMARY-DET,SC01-SPOOF,50,50,50,50,0,0,0,153,154,153,159,228
+SUMMARY-TX,SC01-SPOOF,50,50,50,50,0,0,0,191,196,191,203,431
+###### END ######

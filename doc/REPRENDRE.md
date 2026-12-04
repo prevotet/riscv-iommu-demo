@@ -14,16 +14,26 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > Socle validé : 2 × REF19 (`-DARMOR_BFATE=1`), SC01–04 50/50, FP=0, profil w1 identique au v18
 > (37/37/49/24 dans SC02/SC04/SC03/SC01).
 >
-> Campagne `-DBENCH_BELOW` (12 campagnes, `results/bench_2026-12-04_2325*`, `_2326*`, `_2328*` à
-> `_2330*`), agrégée par `tools/below.py`. Référence NONE (MHA au repos) : 25,25 cy/tx. R7 : pic 7,
-> 0 verdict, 24,86. **O15R (débit relâché à 16) : 0 verdict, pic en vol 10, 2 284 cy/tx, ×90.**
-> O15 (bornes par défaut) : 2,8 % STORM, 1 312 [468–1 931]. O2C (borne 3, 2 tenues) : 23,46, 2,7 % OUTS.
-> M31 : STORM à chaque lancement ; M31R (débit 64) : OUTS à chaque lancement (16 en vol). Aucune
-> configuration ne laisse 31 MSI sous la borne MSI sans franchir une autre borne.
+> **Le « 37 » résolu : défaut du générateur LHA, pas d'ARMOR ni de l'IOMMU.** `accel_wrap` compte
+> les réponses de lecture PAR BEAT et clôt une lecture de 64 o (8 beats) sur son PREMIER beat ;
+> la relance continue remet `r_cnt` à zéro sans attendre les beats résiduels. La phase dépend donc
+> de l'historique : après un TIMEOUT du LHA (lectures tenues par le MHA : SC03, O15), le LHA
+> chevauche ses lectures et le wrapper w1 mesure 23–24 cy/tx (min 23) au lieu de 37 (min 34), et il
+> y reste jusqu'au prochain arrêt du fond. Preuves (`results/bench_2026-12-04_2334*` à `_2339*`,
+> `-DBELOW_DIAG37 [-DBELOW_ORDER2]`) : la bascule n'arrive qu'à la première tranche où le LHA expire
+> (`lha_st` 0x1→0x5), quel que soit l'ordre des lignes ; les lectures isolées (LHA 269, MHA 34) ne
+> changent pas ; un arrêt + relance du fond rend SC02/SC04 à 37, et SC01 retombe à 24 après SC03.
+> L'en-vol de w1 affiche 1 dans les deux régimes parce que `resp_complete` décrémente par beat.
+> Conséquences : (1) le 37 de l'article est juste (LHA démarré proprement) ; (2) les 12 premières
+> campagnes BELOW (`_2325*`…`_2330*`) sont CONTAMINÉES, la référence mélangeait les régimes ;
+> (3) dans tbl:outsweep (septembre, v18), les lignes où le LHA expire pendant SC03 (8, 12, 16)
+> mélangent les deux régimes : le « 33 » de la ligne 8 est l'artefact, et 45–50 sous-estime.
 >
-> **Question ouverte** : le « 37 cy/tx sans attaque » de l'article (tbl:outsweep, §6.3) est la valeur
-> du LHA PENDANT SC02/SC04 (et l'aller-retour isolé de SC06) ; MHA au repos, le même compteur donne
-> 24–25 (fenêtre SC01, ligne NONE). Pas expliqué : M31, contenu en continu, laisse le LHA à 24,3.
+> **tbl:below, valeurs retenues** : `BELOW3`, 12 campagnes (`_2340*` à `_2344*`), fond relancé à
+> chaque tranche. NONE 38,15 ; R7 36,46 (pic 7, 0 verdict) ; **O15R 2 397 (×63), 0 verdict, pic 11** ;
+> O15 252 [170–344] (×6,6), 21 % STORM ; O2C 34,33, 2,7 % OUTS ; M31 / M31R 37,2, verdict à chaque
+> lancement (débit, puis en-vol). Le LHA n'expire que dans O15/O15R (120/120), jamais ailleurs (0/120).
+> Corriger `accel_wrap` (compter les R-last, vider avant relance) demande un v20 : pas fait.
 
 > ### 2026-12-04 — **RÉVISION JSA-D-26-02130, branche `revision` : WP1, WP2, et le retrait d'AW corrigé au banc**
 >

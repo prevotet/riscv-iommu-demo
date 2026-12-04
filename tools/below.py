@@ -42,11 +42,21 @@ def main(paths):
             print(f"# REJETE (pas de marqueur de fin) : {p}")
             continue
         rows = {}
+        #  Tranches ou le LHA a expire (bit ERROR de son STATUS, verrouille depuis
+        #  la relance du fond au debut de la tranche). Un LHA expire chevauche
+        #  ensuite ses lectures et mesure 24 au lieu de 37 : a lire avec le cout.
+        to = {}
+        for m in re.finditer(r"# BELOWS,\d+,(\w+),.*?lha_st=0x([0-9a-f]+)", txt):
+            to.setdefault(m.group(1), [0, 0])
+            to[m.group(1)][1] += 1
+            if int(m.group(2), 16) & 0x4:
+                to[m.group(1)][0] += 1
         for m in FIN.finditer(txt):
             d = dict(zip(KEYS, m.groups()[1:]))
             d = {k: (float(v) if k == "cytx" else int(v)) for k, v in d.items()}
             # cytx imprime a deux decimales : on recalcule depuis les sommes ?
             # Non disponibles dans BELOW-FIN ; deux decimales suffisent ici.
+            d["lha_to"] = tuple(to.get(m.group(1), (0, 0)))
             rows[m.group(1)] = d
         if "NONE" not in rows:
             print(f"# REJETE (pas de ligne NONE) : {p}")
@@ -59,7 +69,8 @@ def main(paths):
             if r not in order:
                 order.append(r)
     hdr = ("ligne", "n", "cy/tx moy", "IC95", "min", "max", "ralent. %",
-           "IC95", "verd/lanc %", "S", "O", "M", "reqmax", "outsmax", "req/100cy")
+           "IC95", "verd/lanc %", "S", "O", "M", "reqmax", "outsmax", "req/100cy",
+           "LHA expire (tranches)")
     print(",".join(hdr))
     for r in order:
         sel = [(rows[r], rows["NONE"]) for _, rows in camp if r in rows]
@@ -76,7 +87,8 @@ def main(paths):
               f"{sum(a['S'] for a, _ in sel)},{sum(a['O'] for a, _ in sel)},"
               f"{sum(a['M'] for a, _ in sel)},"
               f"{max(a['reqmax'] for a, _ in sel)},{max(a['outsmax'] for a, _ in sel)},"
-              f"{rate:.2f}")
+              f"{rate:.2f},"
+              f"{sum(a['lha_to'][0] for a, _ in sel)}/{sum(a['lha_to'][1] for a, _ in sel)}")
 
 
 if __name__ == "__main__":
