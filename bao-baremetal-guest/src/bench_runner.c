@@ -1477,8 +1477,40 @@ static void run_scenario(const char *tag, char accel, uint64_t mode,
     int c_done=0, c_blk=0, c_ban=0, c_storm=0, c_outs=0, c_msi=0,
         c_err=0, c_unk=0;
 
+#ifdef BENCH_LHA_FRESH
+    int lha_exp = 0;
+#endif
     for (int i = 0; i < N; i++) {
         uint64_t lat_det = 0, lat_tx = 0;
+#ifdef BENCH_LHA_FRESH
+        /* -DBENCH_LHA_FRESH (04/12) : fond LHA relance proprement avant chaque
+         * lancement d'epuisement (mode 5). Le LHA clot une lecture sur son
+         * premier beat ; s'il expire pendant l'attaque, il chevauche ensuite
+         * ses lectures et mesure 24 au lieu de 37 -- ce qui sous-estimait le
+         * cout de SC03 sur le slot legitime (tbl:outsweep). */
+        /* Relance CONDITIONNELLE : seulement si le LHA a expire depuis sa
+         * derniere relance. Une relance systematique resynchronise le fond sur
+         * chaque lancement et change la dynamique de l'attaque (constate le
+         * 04/12 : Lp50 237 au lieu de 65685) ; -DBENCH_LHA_FRESH_ALL la garde. */
+        if (accel == 'M' && mode == 5) {
+            int exp = (*lha_status & ST_ERROR) != 0;
+            lha_exp += exp;
+#ifdef BENCH_LHA_GAPONLY
+            /* Temoin : la meme pause, SANS relance du LHA -- separe l'effet de
+             * l'attente de celui de l'etat du generateur. */
+            wait_cycles(3000);
+            if (0)
+#elif !defined(BENCH_LHA_FRESH_ALL)
+            if (exp)
+#endif
+            {
+                lha_bg_stop();
+                wait_done(lha_status);
+                wait_cycles(1000);
+                lha_bg_start();
+            }
+        }
+#endif
         uint64_t status = fire_one(accel, mode, dst, cfg_bits, &lat_det, &lat_tx);
         char v = classify(status);
         int obs = armor_blocked(status) || (status & ST_ERROR);
@@ -1501,6 +1533,13 @@ static void run_scenario(const char *tag, char accel, uint64_t mode,
 #endif
     }
 
+#ifdef BENCH_LHA_FRESH
+    if (accel == 'M' && mode == 5) {
+        if (*lha_status & ST_ERROR) lha_exp++;
+        printf("# %s LHA_FRESH : fond relance a chaque lancement, LHA expire "
+               "pendant %d lancement(s) sur %d\r\n", tag, lha_exp, N);
+    }
+#endif
     volatile uint64_t *st_reg = (accel == 'M') ? mha_status : lha_status;
     printf("# %s STATUS_final=0x%lx | DONE=%d BLOCK=%d BAN=%d STORM=%d "
            "OUTS=%d MSI=%d ERR=%d UNK=%d\r\n",
