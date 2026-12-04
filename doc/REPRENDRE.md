@@ -5,9 +5,29 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-04 (soir) — **WP3 : v19 et l'attaquant juste sous les bornes**
+>
+> **REPRENDRE ICI.** Bitstream **v19** = v18 (`2ab97c0`, wrapper identique) + `ATK_COUNT` (0x50 de
+> `accel_wrap`, nombre de requêtes des modes 4/5/6, 0 = synthèse). Branche `v19` fusionnée dans
+> `revision`. WNS +0,177 ns. Sur carte depuis le 04/12 23 h 24. `bitstream.sh check` dit **FIGÉ**
+> (code 3) : le .bit est celui de `bc740f7`, seul AW_COMMIT manque. Le v18 reste dans l'historique.
+> Socle validé : 2 × REF19 (`-DARMOR_BFATE=1`), SC01–04 50/50, FP=0, profil w1 identique au v18
+> (37/37/49/24 dans SC02/SC04/SC03/SC01).
+>
+> Campagne `-DBENCH_BELOW` (12 campagnes, `results/bench_2026-12-04_2325*`, `_2326*`, `_2328*` à
+> `_2330*`), agrégée par `tools/below.py`. Référence NONE (MHA au repos) : 25,25 cy/tx. R7 : pic 7,
+> 0 verdict, 24,86. **O15R (débit relâché à 16) : 0 verdict, pic en vol 10, 2 284 cy/tx, ×90.**
+> O15 (bornes par défaut) : 2,8 % STORM, 1 312 [468–1 931]. O2C (borne 3, 2 tenues) : 23,46, 2,7 % OUTS.
+> M31 : STORM à chaque lancement ; M31R (débit 64) : OUTS à chaque lancement (16 en vol). Aucune
+> configuration ne laisse 31 MSI sous la borne MSI sans franchir une autre borne.
+>
+> **Question ouverte** : le « 37 cy/tx sans attaque » de l'article (tbl:outsweep, §6.3) est la valeur
+> du LHA PENDANT SC02/SC04 (et l'aller-retour isolé de SC06) ; MHA au repos, le même compteur donne
+> 24–25 (fenêtre SC01, ligne NONE). Pas expliqué : M31, contenu en continu, laisse le LHA à 24,3.
+
 > ### 2026-12-04 — **RÉVISION JSA-D-26-02130, branche `revision` : WP1, WP2, et le retrait d'AW corrigé au banc**
 >
-> **REPRENDRE ICI.** Plan des lots : `article_jsa/plan_revision.md`. Fait le 04/12, tout hors carte :
+> **(point de reprise précédent.)** Plan des lots : `article_jsa/plan_revision.md`. Fait le 04/12, tout hors carte :
 >
 > - **WP1** (R1.2, `tbl:mechcost`) : ablation cumulative hors contexte, `armor/ooc/run_ablation.sh`,
 >   résumé `armor/ooc/ablation.txt`. Protocole 751 LUT / 576 FF (46 % / 50 %), identité 418 / 72,

@@ -1719,7 +1719,10 @@ static void run_sc11(stats_t *st) {
  *   O15R  la meme, borne de debit relachee a 16 : isole la borne d'en-vol, car
  *         15 lectures emises d'affilee franchissent aussi 8 par fenetre ;
  *   O2C   mode 5, 2 lectures tenues, borne d'en-vol calibree a 3 ;
- *   M31   mode 6, 31 MSI par lancement, puis BELOW_MGAP cycles d'attente.
+ *   M31   mode 6, 31 MSI par lancement, puis BELOW_MGAP cycles d'attente ;
+ *   M31R  la meme, borne de debit relachee a 64 : 31 MSI d'affilee franchissent
+ *         8 par fenetre bien avant 32 par 1024 cycles (constate le 04/12,
+ *         STORM a chaque lancement de M31) ; isole la borne MSI.
  * L'attente apres un lancement est d'au moins une fenetre : deux lancements ne
  * tombent jamais dans la meme fenetre, donc le pic par fenetre est borne par le
  * nombre emis par lancement. Le pic MESURE (reqmax, outsmax) est imprime : le
@@ -1740,7 +1743,7 @@ static void run_sc11(stats_t *st) {
 #ifndef BELOW_MGAP
 #define BELOW_MGAP   1024                /* fenetre du moniteur MSI */
 #endif
-#define BELOW_NR 6
+#define BELOW_NR 7
 typedef struct {
     const char *name;
     int      mode;       /* -1 : pas d'attaque */
@@ -1756,6 +1759,7 @@ static const below_row_t below_rows[BELOW_NR] = {
     { "O15R",  5, 15, 0,          16, 0 },
     { "O2C",   5,  2, 0,          0,  3 },
     { "M31",   6, 31, BELOW_MGAP, 0,  0 },
+    { "M31R",  6, 31, BELOW_MGAP, 64, 0 },
 };
 typedef struct {
     uint64_t launches, v[8];             /* D S O M B b E ? */
