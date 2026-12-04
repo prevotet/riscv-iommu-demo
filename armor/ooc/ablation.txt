@@ -1,0 +1,9 @@
+etape               LUT     FF    dLUT     dFF
+abl_0_ref          1637   1151       -       -
+abl_1_legacy       1653   1144     -16       7
+abl_2_shallowq     1179    843     474     301
+abl_3_bfate         973    747     206      96
+abl_4_wfate         961    742      12       5
+abl_5_rhold         909    654      52      88
+abl_6_fresh         970    652     -61       2
+abl_7_wskid         902    568      68      84

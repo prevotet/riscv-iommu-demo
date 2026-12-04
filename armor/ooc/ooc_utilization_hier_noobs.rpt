@@ -1,0 +1,41 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2022.2 (lin64) Build 3671981 Fri Oct 14 04:59:54 MDT 2022
+| Date         : Fri Dec  4 18:05:25 2026
+| Host         : pcjc running 64-bit Ubuntu 26.04.1 LTS
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file /home/jc/Work/Git/riscv-iommu-demo/armor/ooc/ooc_utilization_hier_noobs.rpt
+| Design       : ooc_wrapper
+| Device       : xc7k325tffg900-2
+| Speed File   : -2
+| Design State : Optimized
+----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------------+----------------------+------------+------------+---------+------+------+--------+--------+------------+
+|           Instance          |        Module        | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-----------------------------+----------------------+------------+------------+---------+------+------+--------+--------+------------+
+| ooc_wrapper                 |                (top) |       1637 |       1637 |       0 |    0 | 1151 |      0 |      0 |          0 |
+|   (ooc_wrapper)             |                (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   i_wrap                    |              wrapper |       1637 |       1637 |       0 |    0 | 1151 |      0 |      0 |          0 |
+|     (i_wrap)                |              wrapper |        329 |        329 |       0 |    0 |  776 |      0 |      0 |          0 |
+|     Dev_ID_extractor        |         ID_extractor |         39 |         39 |       0 |    0 |   25 |      0 |      0 |          0 |
+|     addr_extractor_inst     |    address_extractor |        112 |        112 |       0 |    0 |   66 |      0 |      0 |          0 |
+|     comparator_inst         |        id_comparator |         37 |         37 |       0 |    0 |    2 |      0 |      0 |          0 |
+|     i_w_skid                |        w_skid_buffer |        200 |        200 |       0 |    0 |   75 |      0 |      0 |          0 |
+|     int_monitor_inst        |    interrupt_monitor |        142 |        142 |       0 |    0 |   22 |      0 |      0 |          0 |
+|     msi_detect_inst         |         msi_detector |          1 |          1 |       0 |    0 |    3 |      0 |      0 |          0 |
+|     outs_monitor_inst       |     outs_req_monitor |         41 |         41 |       0 |    0 |   22 |      0 |      0 |          0 |
+|     req_flow_mon_inst       | request_flow_monitor |         56 |         56 |       0 |    0 |   30 |      0 |      0 |          0 |
+|     response_manager_module |     response_manager |        582 |        582 |       0 |    0 |   87 |      0 |      0 |          0 |
+|     sec_mon                 |     security_monitor |         98 |         98 |       0 |    0 |   43 |      0 |      0 |          0 |
++-----------------------------+----------------------+------------+------------+---------+------+------+--------+--------+------------+
+
+

@@ -4,9 +4,12 @@ set root [lindex $argv 0]
 #  si elle vaut « noobs », ajoute ARMOR_NO_OBSERVE aux defines. Sert a chiffrer
 #  ce que l'instrumentation d'evaluation coute, en comparant deux synthetiques
 #  du MEME RTL. Sans argument, comportement d'avant : wrapper complet.
+#  Une etiquette « abl_* » vaut « noobs » plus les defines qui suivent
+#  (ARMOR_CTRL_KEEP=..., ARMOR_SHALLOW_Q) : voir run_ablation.sh.
 set tag  [expr {$argc > 1 ? [lindex $argv 1] : ""}]
 set defs BENCH_PROFILE
-if {$tag eq "noobs"} { lappend defs ARMOR_NO_OBSERVE }
+if {$tag eq "noobs" || [string match abl_* $tag]} { lappend defs ARMOR_NO_OBSERVE }
+set defs [concat $defs [lrange $argv 2 end]]
 set sfx  [expr {$tag eq "" ? "" : "_$tag"}]
 set part xc7k325tffg900-2
 set cva6 $root/cva6
@@ -48,5 +51,11 @@ create_clock -period 20.000 -name clk_i [get_ports clk_i]
 opt_design
 
 report_utilization      -file $root/armor/ooc/ooc_utilization$sfx.rpt
+#  Ventilation par sous-module (tbl:mechcost, R1.2). Meme netlist que le total
+#  ci-dessus : -flatten_hierarchy reste a son defaut (rebuilt), donc le total
+#  ne bouge pas, mais Vivado a pu deplacer de la logique a travers les
+#  frontieres -- la part de chaque module est indicative, pas additive au LUT pres.
+report_utilization -hierarchical -hierarchical_depth 3 \
+                        -file $root/armor/ooc/ooc_utilization_hier$sfx.rpt
 report_timing_summary   -file $root/armor/ooc/ooc_timing$sfx.rpt
 puts "=== OOC$sfx : [llength [get_cells -hier -filter {PRIMITIVE_GROUP == LUT}]] LUT, [llength [get_cells -hier -filter {PRIMITIVE_GROUP == FLOP_LATCH}]] bascules"

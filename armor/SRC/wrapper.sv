@@ -172,6 +172,25 @@ logic                   csr_wfate_q;      // CTRL[9] : sort de chaque AW, W des 
 logic                   csr_bfate_q;      // CTRL[10] : sort de chaque ecriture cote B, un B par AW
 logic                   csr_irqen_q;      // CTRL[11] : interruption armee (v13)
 logic                   csr_rfmcnt_q;     // CTRL[12] : moniteur de flux compte les transferts (v14)
+
+// =============================================================================
+//  ABLATION DE SYNTHESE (tbl:mechcost, R1.2 de la revision JSA, 2026-12-04)
+//
+//  ARMOR_CTRL_KEEP : masque sur les bits [10:3] de CTRL. Un bit a 0 force le
+//  registre du mecanisme a 0 en permanence ; la synthese propage la constante
+//  et elague toute la logique qui n'en depend plus. Ne sert QU'A chiffrer le
+//  cout de chaque mecanisme par difference (armor/ooc/run_ablation.sh) : un
+//  bitstream construit ainsi n'est pas le circuit evalue.
+//
+//  ARMOR_SHALLOW_Q : files de sort a leur profondeur d'origine (W_FATE 4,
+//  B_FATE 16), soit le circuit d'avant le « deep response queue ».
+//
+//  Sans ces defines : masque plein, profondeurs 64 -- circuit inchange.
+// =============================================================================
+`ifndef ARMOR_CTRL_KEEP
+  `define ARMOR_CTRL_KEEP 2047
+`endif
+localparam logic [10:0] CtrlKeep = `ARMOR_CTRL_KEEP;
 logic [7:0]             csr_thresh_q;     // CTRL[23:16] : seuil de flux, 0 = valeur de synthese (v15)
 //  0x110 CFG_PARAMS (v18) : les trois seuils de detection que la Table 4 de
 //  l'article fait varier et qui restaient figes a la synthese. Meme convention
@@ -728,7 +747,11 @@ end
 //  Actif seulement avec CTRL[4] W_SKID ; supplante CTRL[7] W_CAPDEBT. A 0 au
 //  reset : comportement precedent, pour mesurer sur le meme bitstream.
 // -----------------------------------------------------------------------------
+`ifdef ARMOR_SHALLOW_Q
+localparam int unsigned FateDepth = 4;    // ablation seulement, voir CtrlKeep
+`else
 localparam int unsigned FateDepth = 64;
+`endif
 
 logic [FateDepth-1:0] fate_q;    // fate_q[0] = tete
 logic [6:0]           fate_n_q;  // 0..64 entrees
@@ -822,7 +845,11 @@ assign w_absorb = csr_wskid_q & csr_wfate_q & ~fate_empty & ~fate_head;
 //  deborde et la campagne a gele dans SC04 ; reproduit au banc avec DN_AWOUT=48
 //  DN_BLAT=200 (remplissage 16/16, 294 B manquants, 6 timeouts). 64 couvre la plus
 //  grosse rafale de bench_runner.c ; au-dela, le freinage ci-dessous protege.
+`ifdef ARMOR_SHALLOW_Q
+localparam int unsigned BqDepth = 16;     // ablation seulement, voir CtrlKeep
+`else
 localparam int unsigned BqDepth = 64;
+`endif
 
 logic [BqDepth-1:0]                 bq_fate_q;    // [0] = tete ; 1 admise, 0 coupee
 logic [BqDepth-1:0][IdWidthSlv-1:0] bq_id_q;
@@ -1500,14 +1527,14 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
                             csr_enforce_q  <= req_CPU_Wrapper__i.w.data[0];
                             csr_sticky_clr <= req_CPU_Wrapper__i.w.data[1];
                             csr_cnt_clr    <= req_CPU_Wrapper__i.w.data[2];
-                            csr_awfix_q    <= req_CPU_Wrapper__i.w.data[3];
-                            csr_wskid_q    <= req_CPU_Wrapper__i.w.data[4];
-                            csr_fresh_q    <= req_CPU_Wrapper__i.w.data[5];
-                            csr_txblk_q    <= req_CPU_Wrapper__i.w.data[6];
-                            csr_wcap_q     <= req_CPU_Wrapper__i.w.data[7];
-                            csr_rhold_q    <= req_CPU_Wrapper__i.w.data[8];
-                            csr_wfate_q    <= req_CPU_Wrapper__i.w.data[9];
-                            csr_bfate_q    <= req_CPU_Wrapper__i.w.data[10];
+                            csr_awfix_q    <= req_CPU_Wrapper__i.w.data[3]  & CtrlKeep[3];
+                            csr_wskid_q    <= req_CPU_Wrapper__i.w.data[4]  & CtrlKeep[4];
+                            csr_fresh_q    <= req_CPU_Wrapper__i.w.data[5]  & CtrlKeep[5];
+                            csr_txblk_q    <= req_CPU_Wrapper__i.w.data[6]  & CtrlKeep[6];
+                            csr_wcap_q     <= req_CPU_Wrapper__i.w.data[7]  & CtrlKeep[7];
+                            csr_rhold_q    <= req_CPU_Wrapper__i.w.data[8]  & CtrlKeep[8];
+                            csr_wfate_q    <= req_CPU_Wrapper__i.w.data[9]  & CtrlKeep[9];
+                            csr_bfate_q    <= req_CPU_Wrapper__i.w.data[10] & CtrlKeep[10];
                             csr_irqen_q    <= req_CPU_Wrapper__i.w.data[11];
                             csr_rfmcnt_q   <= req_CPU_Wrapper__i.w.data[12];
                             csr_thresh_q   <= req_CPU_Wrapper__i.w.data[23:16];
