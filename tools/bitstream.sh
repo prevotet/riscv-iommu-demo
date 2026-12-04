@@ -17,6 +17,7 @@
 #    tools/bitstream.sh save  [bench|demo]   après une synthèse : versionne
 #    tools/bitstream.sh use   [bench|demo]   après un clone : installe
 #    tools/bitstream.sh check [bench|demo]   le .bit correspond-il au RTL ?
+#        0 à jour ; 3 figé (.bit = RTL de son commit, l'arbre a avancé) ; 2 périmé
 #
 #  Le profil par défaut est bench.
 # =============================================================================
@@ -53,6 +54,25 @@ rtl_hash() {
              -o -name '*.v' -o -name '*.tcl' \) -print0 2>/dev/null \
             | sort -z | xargs -0 sha256sum
     } | sha256sum | cut -d' ' -f1
+}
+
+#  La même empreinte, calculée sur l'arbre d'un COMMIT et non sur l'arbre de
+#  travail. Les chemins sont réécrits sous $ROOT : sha256sum les inclut dans sa
+#  sortie, et l'empreinte enregistrée a été calculée sur ces chemins absolus.
+rtl_hash_at() {
+    local c="$1" tmp
+    tmp=$(mktemp -d)
+    git -C "$ROOT" archive "$c" -- armor/SRC armor/Include cva6-overlay \
+        | tar -x -C "$tmp"
+    {
+        git -C "$ROOT" rev-parse "$c:cva6" 2>/dev/null || echo "cva6-inconnu"
+        ( cd "$tmp" && find armor/SRC armor/Include cva6-overlay -type f \
+              \( -name '*.sv' -o -name '*.svh' -o -name '*.v' -o -name '*.tcl' \) \
+              -print0 2>/dev/null | sed -z "s|^|$ROOT/|" | sort -z \
+          | xargs -0 -I{} sh -c 'f="{}"; printf "%s  %s\n" \
+                "$(sha256sum "'"$tmp"'/${f#'"$ROOT"'/}" | cut -d" " -f1)" "$f"' )
+    } | sha256sum | cut -d' ' -f1
+    rm -rf "$tmp"
 }
 
 # -----------------------------------------------------------------------------
@@ -150,6 +170,21 @@ check)
     if [[ "$want" == "$have" ]]; then
         echo "À JOUR : le RTL de l'arbre correspond au bitstream."
     else
+        #  L'arbre a avancé. Le .bit est-il au moins exactement celui de son
+        #  commit de provenance ? C'est le cas d'une révision qui ajoute au RTL
+        #  sans resynthétiser : on mesure sur le bitstream évalué, en sachant
+        #  ce qui a changé depuis. Code 3, distinct du vrai périmé (2).
+        pc=$(grep '^commit  ' "$PROV" | cut -d: -f2- | tr -d ' ')
+        bit_ok=$([[ "$(sha256sum "$BIT" | cut -d' ' -f1)" == \
+                    "$(grep '^sha256 du .bit' "$PROV" | cut -d: -f2- | tr -d ' ')" ]] && echo 1)
+        if [[ -n "$pc" && -n "$bit_ok" && "$(rtl_hash_at "$pc")" == "$want" ]]; then
+            echo "FIGÉ : le .bit est exactement celui du RTL de ${pc:0:7} ; l'arbre a avancé depuis." >&2
+            echo "  RTL modifié depuis ${pc:0:7} (absent du bitstream) :" >&2
+            git -C "$ROOT" diff --stat "$pc" -- armor/SRC armor/Include cva6-overlay \
+                | sed 's/^/    /' >&2
+            echo "  -> mesurer sans activer ce qui n'existe que dans l'arbre." >&2
+            exit 3
+        fi
         echo "PÉRIMÉ : le RTL a changé depuis cette synthèse." >&2
         echo "  attendu $want" >&2
         echo "  obtenu  $have" >&2

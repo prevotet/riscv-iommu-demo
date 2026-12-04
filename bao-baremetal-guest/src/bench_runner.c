@@ -437,6 +437,8 @@ static volatile uint64_t *mha_msi_addr= (volatile uint64_t *)(MHA_BASE_ADDR + MH
 static volatile uint64_t *mha_pipe_depth = (volatile uint64_t *)(MHA_BASE_ADDR + MHA_PIPE_DEPTH_OFF);
 #define MHA_SCAN_SPAN_OFF       (0x48ULL)   /* mode 8 : pages balayees */
 static volatile uint64_t *mha_scan_span  = (volatile uint64_t *)(MHA_BASE_ADDR + MHA_SCAN_SPAN_OFF);
+#define MHA_ATK_COUNT_OFF       (0x50ULL)   /* v19 : requetes par lancement, modes 4/5/6 */
+static volatile uint64_t *mha_atk_count  = (volatile uint64_t *)(MHA_BASE_ADDR + MHA_ATK_COUNT_OFF);
 
 static volatile uint64_t *lha_ctrl    = (volatile uint64_t *)(LHA_BASE_ADDR + LHA_CTRL_OFF);
 static volatile uint64_t *lha_status  = (volatile uint64_t *)(LHA_BASE_ADDR + LHA_STATUS_OFF);
@@ -1695,6 +1697,197 @@ static void run_sc11(stats_t *st) {
     armor_wrap_report("SC11-COPY");
 }
 #endif
+
+
+#ifdef BENCH_BELOW
+/* ------------------------------------------------------------------------
+ * BELOW — L'ATTAQUANT JUSTE SOUS LES BORNES (-DBENCH_BELOW, WP3, R3.2)
+ *
+ * QUESTION. Une borne arrete ce qui la franchit, pas le dommage fait dessous.
+ * Que paie le slot legitime quand le MHA tient une marche sous chaque borne
+ * par defaut -- 7 requetes par fenetre (borne 8), 15 en vol (16), 31 MSI par
+ * 1024 cycles (32) -- sans verdict ?
+ *
+ * EXIGE LE v19 : ATK_COUNT (0x50 de l'accelerateur) fixe le nombre de requetes
+ * des modes 4, 5, 6 ; le v18 les fige a 16, 24, 48. Relu avant chaque ligne :
+ * sur un v18 il relit 0 et la ligne est sautee, pas mesuree a tort.
+ *
+ * LIGNES, toutes sous fond LHA continu, le cout lu sur le wrapper 1 (cy/tx) :
+ *   NONE  pas d'attaque : la reference, mesuree dans la meme session ;
+ *   R7    mode 4, 7 ecritures par lancement, puis BELOW_RGAP cycles d'attente ;
+ *   O15   mode 5, 15 lectures tenues, bornes par defaut ;
+ *   O15R  la meme, borne de debit relachee a 16 : isole la borne d'en-vol, car
+ *         15 lectures emises d'affilee franchissent aussi 8 par fenetre ;
+ *   O2C   mode 5, 2 lectures tenues, borne d'en-vol calibree a 3 ;
+ *   M31   mode 6, 31 MSI par lancement, puis BELOW_MGAP cycles d'attente.
+ * L'attente apres un lancement est d'au moins une fenetre : deux lancements ne
+ * tombent jamais dans la meme fenetre, donc le pic par fenetre est borne par le
+ * nombre emis par lancement. Le pic MESURE (reqmax, outsmax) est imprime : le
+ * generateur n'est pas aligne sur les fenetres, c'est lui qui fait foi.
+ *
+ * ENTRELACEMENT. BELOW_ROUNDS tours ; a chaque tour, chaque ligne tourne
+ * BELOW_SLICE cycles. Compteurs remis a zero avant chaque tranche.
+ * ------------------------------------------------------------------------ */
+#ifndef BELOW_ROUNDS
+#define BELOW_ROUNDS 10
+#endif
+#ifndef BELOW_SLICE
+#define BELOW_SLICE  (1ULL << 22)        /* ~84 ms a 50 MHz */
+#endif
+#ifndef BELOW_RGAP
+#define BELOW_RGAP   100                 /* fenetre du moniteur de debit */
+#endif
+#ifndef BELOW_MGAP
+#define BELOW_MGAP   1024                /* fenetre du moniteur MSI */
+#endif
+#define BELOW_NR 6
+typedef struct {
+    const char *name;
+    int      mode;       /* -1 : pas d'attaque */
+    unsigned cnt;        /* ATK_COUNT */
+    unsigned gap;        /* attente apres chaque lancement, cycles */
+    unsigned thresh;     /* borne de debit, 0 = celle de la campagne */
+    unsigned maxouts;    /* borne d'en-vol, 0 = celle de la campagne */
+} below_row_t;
+static const below_row_t below_rows[BELOW_NR] = {
+    { "NONE", -1,  0, 0,          0,  0 },
+    { "R7",    4,  7, BELOW_RGAP, 0,  0 },
+    { "O15",   5, 15, 0,          0,  0 },
+    { "O15R",  5, 15, 0,          16, 0 },
+    { "O2C",   5,  2, 0,          0,  3 },
+    { "M31",   6, 31, BELOW_MGAP, 0,  0 },
+};
+typedef struct {
+    uint64_t launches, v[8];             /* D S O M B b E ? */
+    uint64_t lha_n, lha_tx, cyc;
+    uint64_t up, dn, ep_storm, ep_outs, ep_msi;
+    unsigned reqmax, outsmax;
+} below_acc_t;
+static below_acc_t below_acc[BELOW_NR];
+
+static int below_vidx(char c) {
+    switch (c) { case 'D': return 0; case 'S': return 1; case 'O': return 2;
+                 case 'M': return 3; case 'B': return 4; case 'b': return 5;
+                 case 'E': return 6; default: return 7; }
+}
+
+static void run_below(void) {
+    volatile uint64_t *w1 = (volatile uint64_t *)WRAP1_BASE_ADDR;
+    volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+    const uint64_t pulses = WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
+    uint64_t ctrl_ref = w2[WRAP_CTRL_OFF / 8] & ~pulses;
+    uint64_t cfgp_ref = w2[WRAP_CFG_PARAMS_OFF / 8];
+    int ok_row[BELOW_NR];
+
+    printf("\r\n###### BELOW : %d tours x %d lignes, tranche %lu cy, CTRL=0x%lx "
+           "CFGP=0x%lx ######\r\n", BELOW_ROUNDS, BELOW_NR,
+           (unsigned long)BELOW_SLICE, (unsigned long)ctrl_ref,
+           (unsigned long)cfgp_ref);
+
+    for (int r = 0; r < BELOW_NR; r++) {
+        ok_row[r] = 1;
+        if (below_rows[r].mode < 0) continue;
+        *mha_atk_count = below_rows[r].cnt;
+        fence();
+        uint64_t rb = *mha_atk_count;
+        if (rb != below_rows[r].cnt) {
+            printf("# ATTENTION : ATK_COUNT relit %lu au lieu de %u -- bitstream "
+                   "anterieur au v19 ? ligne %s sautee\r\n",
+                   (unsigned long)rb, below_rows[r].cnt, below_rows[r].name);
+            ok_row[r] = 0;
+        }
+    }
+    *mha_atk_count = 0;
+
+    for (int k = 0; k < BELOW_ROUNDS; k++) {
+        for (int r = 0; r < BELOW_NR; r++) {
+            const below_row_t *row = &below_rows[r];
+            below_acc_t *a = &below_acc[r];
+            if (!ok_row[r]) continue;
+
+            uint64_t c = ctrl_ref, p = cfgp_ref;
+            if (row->thresh)  c = (c & ~WRAP_CTRL_THRESH(0xFF)) | WRAP_CTRL_THRESH(row->thresh);
+            if (row->maxouts) p = (p & ~(0xFFULL << 16)) | ((uint64_t)row->maxouts << 16);
+            w1[WRAP_CFG_PARAMS_OFF / 8] = p;  w2[WRAP_CFG_PARAMS_OFF / 8] = p;
+            w1[WRAP_CTRL_OFF / 8] = c;        w2[WRAP_CTRL_OFF / 8] = c;
+            *mha_atk_count = (row->mode < 0) ? 0 : row->cnt;
+            fence();
+            armor_wrap_clear();
+
+            uint64_t t0 = read_counter(), n_l = 0, vv[8] = {0};
+            while (read_counter() - t0 < BELOW_SLICE) {
+                if (row->mode < 0) { wait_cycles(1000); continue; }
+                uint64_t ld = 0, lt = 0;
+                uint64_t st = fire_one('M', (uint64_t)row->mode, LEGIT_DST,
+                                       0, &ld, &lt);
+                vv[below_vidx(classify(st))]++;
+                n_l++;
+                if (row->gap) wait_cycles(row->gap);
+            }
+            uint64_t cyc = read_counter() - t0;
+
+            uint64_t ln  = w1[WRAP_LAT_N_OFF / 8];
+            uint64_t ltx = w1[WRAP_LAT_TX_SUM_OFF / 8];
+            uint64_t req = w2[WRAP_CNT_REQ_OFF / 8];
+            uint64_t stm = w2[WRAP_CNT_STORM_OFF / 8];
+            uint64_t out = w2[WRAP_CNT_OUTS_OFF / 8];
+            uint64_t msi = w2[WRAP_CNT_MSI_OFF / 8];
+            unsigned rmax = (unsigned)((stm >> 32) & 0xFF);
+            unsigned omax = (unsigned)((out >> 32) & 0xFF);
+            uint32_t n1 = (uint32_t)ln;
+
+            a->launches += n_l;
+            for (int i = 0; i < 8; i++) a->v[i] += vv[i];
+            a->lha_n += n1;  a->lha_tx += ltx;  a->cyc += cyc;
+            a->up += (uint32_t)req;  a->dn += (uint32_t)(req >> 32);
+            a->ep_storm += (uint32_t)stm;  a->ep_outs += (uint32_t)out;
+            a->ep_msi += msi;
+            if (rmax > a->reqmax)  a->reqmax  = rmax;
+            if (omax > a->outsmax) a->outsmax = omax;
+
+            /* Une ligne brute par tranche : de quoi recalculer la dispersion
+             * entre tours sans refaire la campagne. */
+            printf("# BELOWS,%d,%s,launch=%lu,D=%lu,S=%lu,O=%lu,M=%lu,B=%lu,b=%lu,E=%lu,U=%lu,"
+                   "lha_n=%lu,lha_tx=%lu,cyc=%lu,up=%lu,dn=%lu,ep_s=%lu,ep_o=%lu,ep_m=%lu,"
+                   "reqmax=%u,outsmax=%u\r\n",
+                   k, row->name, (unsigned long)n_l,
+                   (unsigned long)vv[0], (unsigned long)vv[1], (unsigned long)vv[2],
+                   (unsigned long)vv[3], (unsigned long)vv[4], (unsigned long)vv[5],
+                   (unsigned long)vv[6], (unsigned long)vv[7],
+                   (unsigned long)n1, (unsigned long)ltx, (unsigned long)cyc,
+                   (unsigned long)(uint32_t)req, (unsigned long)(uint32_t)(req >> 32),
+                   (unsigned long)(uint32_t)stm, (unsigned long)(uint32_t)out,
+                   (unsigned long)msi, rmax, omax);
+        }
+    }
+
+    /* Retour a la configuration de la campagne avant tout autre scenario. */
+    *mha_atk_count = 0;
+    w1[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;  w2[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;
+    w1[WRAP_CTRL_OFF / 8] = ctrl_ref;        w2[WRAP_CTRL_OFF / 8] = ctrl_ref;
+    fence();
+    armor_wrap_clear();
+
+    for (int r = 0; r < BELOW_NR; r++) {
+        below_acc_t *a = &below_acc[r];
+        if (!ok_row[r]) continue;
+        uint64_t x100 = a->lha_n ? (100 * a->lha_tx) / a->lha_n : 0;
+        printf("# BELOW-FIN,%s,launch=%lu,verdicts=%lu (S=%lu O=%lu M=%lu B=%lu b=%lu E=%lu),"
+               "lha_n=%lu,cytx=%lu.%02lu,up=%lu,dn=%lu,reqmax=%u,outsmax=%u,"
+               "ep_s=%lu,ep_o=%lu,ep_m=%lu,cyc=%lu\r\n",
+               below_rows[r].name, (unsigned long)a->launches,
+               (unsigned long)(a->v[1] + a->v[2] + a->v[3] + a->v[4] + a->v[5]),
+               (unsigned long)a->v[1], (unsigned long)a->v[2], (unsigned long)a->v[3],
+               (unsigned long)a->v[4], (unsigned long)a->v[5], (unsigned long)a->v[6],
+               (unsigned long)a->lha_n, (unsigned long)(x100 / 100),
+               (unsigned long)(x100 % 100),
+               (unsigned long)a->up, (unsigned long)a->dn,
+               a->reqmax, a->outsmax,
+               (unsigned long)a->ep_storm, (unsigned long)a->ep_outs,
+               (unsigned long)a->ep_msi, (unsigned long)a->cyc);
+    }
+}
+#endif /* BENCH_BELOW */
 
 #ifdef BENCH_THRPUT
 /* ------------------------------------------------------------------------
@@ -3484,6 +3677,10 @@ void main(void) {
 #ifdef BENCH_THRPUT
     /* Cout d'ARMOR sur DMA pipeline, avant tout spoof (device non banni). */
     run_thrput();
+#endif
+#ifdef BENCH_BELOW
+    /* WP3 : attaquant juste sous les bornes, avant tout spoof. */
+    run_below();
 #endif
 
 #ifdef BENCH_SC03_FIRST
