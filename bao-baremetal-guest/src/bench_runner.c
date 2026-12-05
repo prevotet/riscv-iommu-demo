@@ -2951,6 +2951,21 @@ static const traj_seg_t traj_script[] = {
  * L'usurpation est EXCLUE : elle laisse BAD_ID arme et failure_count a 3,
  * tout le trafic ulterieur en herite (voir l'en-tete de la trajectoire).
  * ============================================================ */
+/* WP5 (revision JSA, R1.4/R3.3) : DEUX SLOTS EN ALERTE A LA FOIS.
+ * -DE3_LHA_THRESH=n abaisse a n la borne de debit du LHA (w1) des le pas 0.
+ * A n = 3, son trafic legitime la franchit dans presque chaque fenetre active
+ * (tbl:sweep, 263 212 verdicts par campagne) : le slot w1 alerte pendant
+ * toute la trace, sans attaque et sans nouveau bitstream. Ce n'est PAS un
+ * attaquant, c'est une borne mal reglee -- le dire ainsi. La question :
+ * ASOS traite-t-il chaque slot a part ? Critere : a graine egale, restr et
+ * ban du MHA identiques au temoin sans la borne basse (meme session), et le
+ * LHA classe pour son seul compte. Le LHA etant bloque, le bus change : un
+ * ecart d'un pas sur le MHA est a examiner, pas a cacher.
+ * E3-DUAL en fin de trace : etat, score max, politiques, 1er resserrement et
+ * ban du LHA, et le cout de traj_eval par slot (cycles, a l'O du build). */
+#ifndef E3_LHA_THRESH
+#define E3_LHA_THRESH 0
+#endif
 #ifndef E3_SEED
 #define E3_SEED 1
 #endif
@@ -3089,8 +3104,15 @@ static void traj_apply(traj_slot_t *s, unsigned pol,
     uint64_t ctrl = ctrl_ref;
     uint64_t cfgp = cfgp_ref;
     uint64_t id   = s->id_own;
-    if (pol <= 5) ctrl = (ctrl_ref & ~WRAP_CTRL_THRESH(0xFF))
-                       | WRAP_CTRL_THRESH(pol == 5 ? 6 : 4);
+    if (pol <= 5) {
+        /* Resserrer ne doit jamais RELACHER une base plus basse que la
+         * politique (E3_LHA_THRESH : base 3 sur w1). Sans effet a la
+         * reference, dont la base (8) depasse 6 et 4. */
+        unsigned th = (pol == 5) ? 6 : 4;
+        unsigned b  = WRAP_CTRL_THRESH_GET(ctrl_ref);
+        if (b && b < th) th = b;
+        ctrl = (ctrl_ref & ~WRAP_CTRL_THRESH(0xFF)) | WRAP_CTRL_THRESH(th);
+    }
     /* TLC-4 et en dessous comptent les TRANSFERTS : c'est ce qui rend visible
      * la tempete pipelinee (SC09), invisible a la reference. Ajoute le 18/09
      * pour E1 ; la trajectoire du 18/09 (series 1 et 2) a tourne SANS. */
@@ -3216,6 +3238,19 @@ static void run_asos_traj(void) {
     w1[WRAP_CTRL_OFF / 8] = (w1[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES) | WRAP_CTRL_STICKY_CLR;
     w2[WRAP_CTRL_OFF / 8] = ctrl_ref | WRAP_CTRL_STICKY_CLR;
     fence();
+    /* Base de CTRL par slot. w1 = w2 = ctrl_ref, sauf sous E3_LHA_THRESH. */
+    uint64_t ctrl_ref1 = ctrl_ref;
+    (void)ctrl_ref1;
+#if defined(BENCH_ASOS_E3) && E3_LHA_THRESH > 0
+    ctrl_ref1 = (ctrl_ref & ~WRAP_CTRL_THRESH(0xFF)) | WRAP_CTRL_THRESH(E3_LHA_THRESH);
+    w1[WRAP_CTRL_OFF / 8] = ctrl_ref1 | WRAP_CTRL_STICKY_CLR;
+    fence();
+    printf("# E3 : DEUX SLOTS EN ALERTE -- borne de debit du LHA a %d, CTRL w1 relu 0x%lx\r\n",
+           E3_LHA_THRESH, (unsigned long)(w1[WRAP_CTRL_OFF / 8] & ~TRAJ_PULSES));
+    int d1_restr = -1, d1_ban = -1;
+    uint64_t d_cy[2] = {0, 0}, d_cymax[2] = {0, 0};
+    unsigned d_al1 = 0;
+#endif
     /* Stricte fixe : les deux slots, d'emblee. APRES la purge ci-dessus, qui
      * reecrit le CTRL de w2 a la reference -- place avant, le bras ne portait
      * que 0x110 (constate le 18/09, ctrl2 relu 0x731). */
@@ -3290,8 +3325,21 @@ static void run_asos_traj(void) {
 #endif
 
             int a1 = 0, a2 = 0;
+#if defined(BENCH_ASOS_E3) && E3_LHA_THRESH > 0
+            uint64_t t_a = read_counter();
+            uint64_t k1 = traj_eval(&s1, ctrl_ref1, cfgp_ref, &a1);
+            uint64_t t_b = read_counter();
+            uint64_t k2 = traj_eval(&s2, ctrl_ref, cfgp_ref, &a2);
+            uint64_t t_c = read_counter();
+            d_cy[0] += t_b - t_a; if (t_b - t_a > d_cymax[0]) d_cymax[0] = t_b - t_a;
+            d_cy[1] += t_c - t_b; if (t_c - t_b > d_cymax[1]) d_cymax[1] = t_c - t_b;
+            if (k1) d_al1++;
+            if (d1_restr < 0 && s1.pol < 6) d1_restr = (int)step;
+            if (d1_ban   < 0 && s1.banned)  d1_ban   = (int)step;
+#else
             uint64_t k1 = traj_eval(&s1, ctrl_ref, cfgp_ref, &a1);
             uint64_t k2 = traj_eval(&s2, ctrl_ref, cfgp_ref, &a2);
+#endif
 #ifdef BENCH_ASOS_E3
             if (s2.pol < 6) e3_tight++;
             if (e3_restr < 0 && s2.pol < 6 && step >= e3_t0) e3_restr = (int)(step - e3_t0);
@@ -3347,6 +3395,17 @@ static void run_asos_traj(void) {
            e3_f[1][EV_MSI] - e3_d[1][EV_MSI], e3_f[1][EV_MSI],
            e3_f[1][EV_DMA] - e3_d[1][EV_DMA], e3_f[1][EV_DMA],
            e3_tight, e3_held);
+#if E3_LHA_THRESH > 0
+    /* Pas ABSOLUS pour le LHA (il alerte des le pas 0, pas de T0). Cout :
+     * traj_eval seul, lecture du compteur comprise (voir # CALIB). */
+    printf("# E3-DUAL,graine=%u,seuil1=%d,pas_alerte1=%u,etat1=%s,banni1=%d,"
+           "score1_max=%lu,politiques1=%u,restr1=%d,ban1=%d,"
+           "eval1_moy=%lu,eval1_max=%lu,eval2_moy=%lu,eval2_max=%lu\r\n",
+           (unsigned)E3_SEED, E3_LHA_THRESH, d_al1, asos_state(s1.tlc), s1.banned,
+           (unsigned long)s1.score_max, s1.changes, d1_restr, d1_ban,
+           (unsigned long)(step ? d_cy[0] / step : 0), (unsigned long)d_cymax[0],
+           (unsigned long)(step ? d_cy[1] / step : 0), (unsigned long)d_cymax[1]);
+#endif
 #endif
 #ifdef BENCH_ASOS_SCAN
     printf("# SCAN-FIN,alertes_etendue2=%u,alertes_etendue1=%u,erreurs_iommu_frontiere=%u\r\n",
