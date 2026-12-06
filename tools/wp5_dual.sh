@@ -31,7 +31,7 @@ cd "$ROOT"
 MAL="${1:-1 2 3 4 5 6}"
 SAIN="${2:-101 102 103}"
 E3="-DBENCH_ASOS_E3 -DASOS_HYST=1 -DARMOR_BFATE=1"
-OUT="results/mesures_$(date +%F)_wp5dual.csv"
+OUT="results/mesures_$(date +%F)_wp5dual${TAG:+_$TAG}.csv"   # TAG= : un fichier par tour
 
 echo "cond,graine,type,journal,vMAGIC,ctrl_w1,t0,restr,ban,dma_sain,simple_sain,tempete,msi,evasion,resserres,tenus,seuil1,pas_alerte1,etat1,banni1,score1_max,politiques1,restr1,ban1,eval1_moy,eval1_max,eval2_moy,eval2_max" | tee "$OUT"
 
@@ -55,6 +55,9 @@ run() {   # run <cond> <graine> <kind> [flags...]
 }
 
 for s in $MAL;  do run TEM  "$s" 1; run DUAL "$s" 1 -DE3_LHA_THRESH=3; done
-for s in $SAIN; do run DUAL "$s" 0 -DE3_LHA_THRESH=3; done
+for s in $SAIN; do
+    [[ -n "${TEM_SAIN:-}" ]] && run TEM "$s" 0   # TEM_SAIN=1 : témoin aussi pour les saines
+    run DUAL "$s" 0 -DE3_LHA_THRESH=3
+done
 
 echo "# écrit : $OUT" >&2
