@@ -1,0 +1,674 @@
+
+****** Vivado v2022.2 (64-bit)
+  **** SW Build 3671981 on Fri Oct 14 04:59:54 MDT 2022
+  **** IP Build 3669848 on Fri Oct 14 08:30:02 MDT 2022
+    ** Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+
+Sourcing tcl script '/home/jc/.Xilinx/Vivado/Vivado_init.tcl'
+source /home/jc/Work/Git/riscv-iommu-demo/armor/ooc/run_ooc.tcl
+# set root [lindex $argv 0]
+# set tag  [expr {$argc > 1 ? [lindex $argv 1] : ""}]
+# set defs BENCH_PROFILE
+# if {$tag eq "noobs" || [string match abl_* $tag]} { lappend defs ARMOR_NO_OBSERVE }
+# set defs [concat $defs [lrange $argv 2 end]]
+# set sfx  [expr {$tag eq "" ? "" : "_$tag"}]
+# set part xc7k325tffg900-2
+# set cva6 $root/cva6
+# read_verilog -sv [list \
+#     $cva6/core/include/cv64a6_imafdc_sv39_config_pkg.sv \
+#     $cva6/core/include/riscv_pkg.sv \
+#     $cva6/core/include/ariane_dm_pkg.sv \
+#     $cva6/core/include/ariane_pkg.sv \
+#     $cva6/vendor/pulp-platform/axi/src/axi_pkg.sv \
+#     $cva6/corev_apu/riscv-dbg/src/dm_pkg.sv \
+#     $cva6/corev_apu/tb/ariane_soc_pkg.sv \
+#     $cva6/corev_apu/tb/ariane_axi_soc_pkg.sv \
+#     $root/armor/SRC/ADDR_extractor.sv \
+#     $root/armor/SRC/ID_extractor.sv \
+#     $root/armor/SRC/Interrupt_detector.sv \
+#     $root/armor/SRC/Delay_inserter.sv \
+#     $root/armor/SRC/id_comparator.sv \
+#     $root/armor/SRC/interrupt_monitor.sv \
+#     $root/armor/SRC/outs_req_flow_monitor.sv \
+#     $root/armor/SRC/request_flow_monitor.sv \
+#     $root/armor/SRC/w_skid_buffer.sv \
+#     $root/armor/SRC/request_manager.sv \
+#     $root/armor/SRC/response_manager.sv \
+#     $root/armor/SRC/security_monitor.sv \
+#     $root/armor/SRC/wrapper.sv \
+#     $root/armor/ooc/ooc_wrapper.sv ]
+# synth_design -top ooc_wrapper -part $part -mode out_of_context \
+#              -verilog_define $defs \
+#              -include_dirs [list $cva6/core/include $root/armor/Include]
+Command: synth_design -top ooc_wrapper -part xc7k325tffg900-2 -mode out_of_context -verilog_define {BENCH_PROFILE ARMOR_NO_OBSERVE ARMOR_CTRL_KEEP=23 ARMOR_SHALLOW_Q} -include_dirs {/home/jc/Work/Git/riscv-iommu-demo/cva6/core/include /home/jc/Work/Git/riscv-iommu-demo/armor/Include}
+Starting synth_design
+Attempting to get a license for feature 'Synthesis' and/or device 'xc7k325t'
+INFO: [Common 17-349] Got license for feature 'Synthesis' and/or device 'xc7k325t'
+INFO: [Common 17-1540] The version limit for your license is '2024.11' and has expired for new software. A version limit expiration means that, although you may be able to continue to use the current version of tools or IP with this license, you will not be eligible for new releases.
+INFO: [Synth 8-7079] Multithreading enabled for synth_design using a maximum of 4 processes.
+INFO: [Synth 8-7078] Launching helper process for spawning children vivado processes
+INFO: [Synth 8-7075] Helper process launched with PID 17757
+INFO: [Synth 8-11241] undeclared symbol 'REGCCE', assumed default net type 'wire' [/tools/Xilinx/Vivado/2022.2/data/verilog/src/unimacro/BRAM_SINGLE_MACRO.v:2170]
+---------------------------------------------------------------------------------
+Starting Synthesize : Time (s): cpu = 00:00:03 ; elapsed = 00:00:03 . Memory (MB): peak = 1721.316 ; gain = 381.656 ; free physical = 8580 ; free virtual = 47157
+Synthesis current peak Physical Memory [PSS] (MB): peak = 981.937; parent = 833.467; children = 148.470
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2705.418; parent = 1724.289; children = 981.129
+---------------------------------------------------------------------------------
+INFO: [Synth 8-6157] synthesizing module 'ooc_wrapper' [/home/jc/Work/Git/riscv-iommu-demo/armor/ooc/ooc_wrapper.sv:25]
+INFO: [Synth 8-6157] synthesizing module 'wrapper' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:8]
+	Parameter IdWidth bound to: 3 - type: integer 
+	Parameter IdWidthSlv bound to: 6 - type: integer 
+	Parameter AddrWidth bound to: 64 - type: integer 
+	Parameter UserWidth bound to: 1 - type: integer 
+	Parameter DevIDWidth bound to: 24 - type: integer 
+	Parameter ProcIDWidth bound to: 20 - type: integer 
+	Parameter DataWidth bound to: 64 - type: integer 
+	Parameter StrbWidth bound to: 8 - type: integer 
+INFO: [Synth 8-6157] synthesizing module 'ID_extractor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ID_extractor.sv:6]
+	Parameter DevIDWidth bound to: 24 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'ID_extractor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ID_extractor.sv:6]
+INFO: [Synth 8-6157] synthesizing module 'address_extractor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ADDR_extractor.sv:6]
+	Parameter AddrWidth bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'address_extractor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/ADDR_extractor.sv:6]
+INFO: [Synth 8-6157] synthesizing module 'msi_detector' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Interrupt_detector.sv:3]
+	Parameter AddrWidth bound to: 64 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'msi_detector' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Interrupt_detector.sv:3]
+INFO: [Synth 8-6157] synthesizing module 'id_comparator' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/id_comparator.sv:3]
+	Parameter DevIDWidth bound to: 24 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'id_comparator' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/id_comparator.sv:3]
+INFO: [Synth 8-6157] synthesizing module 'request_manager' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_manager.sv:63]
+INFO: [Synth 8-6155] done synthesizing module 'request_manager' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_manager.sv:63]
+INFO: [Synth 8-6157] synthesizing module 'w_skid_buffer' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/w_skid_buffer.sv:50]
+INFO: [Synth 8-6155] done synthesizing module 'w_skid_buffer' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/w_skid_buffer.sv:50]
+INFO: [Synth 8-6157] synthesizing module 'response_manager' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:54]
+	Parameter IdWidth bound to: 6 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'response_manager' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:54]
+INFO: [Synth 8-6157] synthesizing module 'security_monitor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/security_monitor.sv:3]
+	Parameter MAX_FAILURES bound to: 3 - type: integer 
+	Parameter BLOCK_DURATION bound to: 100000 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'security_monitor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/security_monitor.sv:3]
+INFO: [Synth 8-6157] synthesizing module 'request_flow_monitor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_flow_monitor.sv:1]
+	Parameter WINDOW_CYCLES bound to: 100 - type: integer 
+	Parameter MAX_REQ_PER_WINDOW bound to: 8 - type: integer 
+	Parameter BLOCK_CYCLES bound to: 4 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'request_flow_monitor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/request_flow_monitor.sv:1]
+INFO: [Synth 8-6157] synthesizing module 'outs_req_monitor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/outs_req_flow_monitor.sv:1]
+	Parameter MAX_OUTSTANDING bound to: 16 - type: integer 
+	Parameter BLOCK_CYCLES bound to: 10 - type: integer 
+INFO: [Synth 8-6155] done synthesizing module 'outs_req_monitor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/outs_req_flow_monitor.sv:1]
+INFO: [Synth 8-6157] synthesizing module 'interrupt_monitor' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/interrupt_monitor.sv:3]
+	Parameter WINDOW_CYCLES bound to: 32'b00000000000000000000010000000000 
+	Parameter MAX_MSI_PER_WINDOW bound to: 32'b00000000000000000000000000100000 
+	Parameter MAX_RATIO_MSI_DMA bound to: 32'b00000000000000000000000000000010 
+INFO: [Synth 8-6155] done synthesizing module 'interrupt_monitor' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/interrupt_monitor.sv:3]
+INFO: [Synth 8-6157] synthesizing module 'response_delayer' [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Delay_inserter.sv:8]
+	Parameter MAX_DELAY bound to: 32'b00000000000000000000000000010000 
+WARNING: [Synth 8-639] system function call 'urandom_range' not supported [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Delay_inserter.sv:36]
+INFO: [Synth 8-6155] done synthesizing module 'response_delayer' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/Delay_inserter.sv:8]
+INFO: [Synth 8-226] default block is never used [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1576]
+INFO: [Synth 8-6155] done synthesizing module 'wrapper' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:8]
+INFO: [Synth 8-6155] done synthesizing module 'ooc_wrapper' (0#1) [/home/jc/Work/Git/riscv-iommu-demo/armor/ooc/ooc_wrapper.sv:25]
+WARNING: [Synth 8-6014] Unused sequential element lat_q_reg[aw_ready] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:279]
+WARNING: [Synth 8-6014] Unused sequential element lat_q_reg[ar_ready] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:279]
+WARNING: [Synth 8-6014] Unused sequential element lat_q_reg[w_ready] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:279]
+WARNING: [Synth 8-6014] Unused sequential element lat_q_reg[b_valid] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:279]
+WARNING: [Synth 8-6014] Unused sequential element lat_q_reg[r_valid] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/response_manager.sv:279]
+WARNING: [Synth 8-6014] Unused sequential element aw_pres_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:483]
+WARNING: [Synth 8-6014] Unused sequential element ar_pres_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:484]
+WARNING: [Synth 8-6014] Unused sequential element ban_d_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1403]
+WARNING: [Synth 8-6014] Unused sequential element storm_d_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1404]
+WARNING: [Synth 8-6014] Unused sequential element outs_d_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1405]
+WARNING: [Synth 8-6014] Unused sequential element msi_d_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1406]
+WARNING: [Synth 8-6014] Unused sequential element cnt_banned_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1408]
+WARNING: [Synth 8-6014] Unused sequential element cnt_storm_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1409]
+WARNING: [Synth 8-6014] Unused sequential element cnt_outs_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1410]
+WARNING: [Synth 8-6014] Unused sequential element cnt_msi_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1411]
+WARNING: [Synth 8-6014] Unused sequential element cnt_reqmax_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1412]
+WARNING: [Synth 8-6014] Unused sequential element cnt_winact_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1413]
+WARNING: [Synth 8-6014] Unused sequential element cnt_outsmax_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1414]
+WARNING: [Synth 8-6014] Unused sequential element dev_id_last_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1415]
+WARNING: [Synth 8-6014] Unused sequential element req_presented_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1749]
+WARNING: [Synth 8-6014] Unused sequential element lat_cnt_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1751]
+WARNING: [Synth 8-6014] Unused sequential element lat_busy_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1749]
+WARNING: [Synth 8-6014] Unused sequential element lat_evt_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1751]
+WARNING: [Synth 8-6014] Unused sequential element lat_det_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1751]
+WARNING: [Synth 8-6014] Unused sequential element lat_det_last_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1815]
+WARNING: [Synth 8-6014] Unused sequential element lat_tx_last_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1816]
+WARNING: [Synth 8-6014] Unused sequential element lat_det_sum_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1817]
+WARNING: [Synth 8-6014] Unused sequential element lat_tx_sum_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1818]
+WARNING: [Synth 8-6014] Unused sequential element lat_n_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1819]
+WARNING: [Synth 8-6014] Unused sequential element lat_n_blk_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1820]
+WARNING: [Synth 8-6014] Unused sequential element lat_det_min_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1821]
+WARNING: [Synth 8-6014] Unused sequential element lat_tx_min_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1822]
+WARNING: [Synth 8-6014] Unused sequential element lat_det_max_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1823]
+WARNING: [Synth 8-6014] Unused sequential element lat_tx_max_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1824]
+WARNING: [Synth 8-6014] Unused sequential element cnt_cyc_block_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1825]
+WARNING: [Synth 8-6014] Unused sequential element cnt_cyc_hold_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1826]
+WARNING: [Synth 8-6014] Unused sequential element cnt_req_up_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1827]
+WARNING: [Synth 8-6014] Unused sequential element cnt_req_dn_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1828]
+WARNING: [Synth 8-6014] Unused sequential element cyc_total_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1829]
+WARNING: [Synth 8-6014] Unused sequential element cnt_badid_rise_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1995]
+WARNING: [Synth 8-6014] Unused sequential element cnt_badid_cy_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1996]
+WARNING: [Synth 8-6014] Unused sequential element cnt_aw_dn_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1997]
+WARNING: [Synth 8-6014] Unused sequential element cnt_wlast_dn_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1998]
+WARNING: [Synth 8-6014] Unused sequential element cnt_w_ghost_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1999]
+WARNING: [Synth 8-6014] Unused sequential element cnt_w_orphan_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2000]
+WARNING: [Synth 8-6014] Unused sequential element w_owed_max_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2001]
+WARNING: [Synth 8-6014] Unused sequential element bad_id_d_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2002]
+WARNING: [Synth 8-6014] Unused sequential element dn_aw_v_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2068]
+WARNING: [Synth 8-6014] Unused sequential element dn_ar_v_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2069]
+WARNING: [Synth 8-6014] Unused sequential element dn_w_v_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2070]
+WARNING: [Synth 8-6014] Unused sequential element up_b_v_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2071]
+WARNING: [Synth 8-6014] Unused sequential element up_r_v_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2072]
+WARNING: [Synth 8-6014] Unused sequential element dn_aw_r_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2068]
+WARNING: [Synth 8-6014] Unused sequential element dn_ar_r_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2069]
+WARNING: [Synth 8-6014] Unused sequential element dn_w_r_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2070]
+WARNING: [Synth 8-6014] Unused sequential element up_b_r_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2071]
+WARNING: [Synth 8-6014] Unused sequential element up_r_r_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2072]
+WARNING: [Synth 8-6014] Unused sequential element cnt_retr_aw_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2086]
+WARNING: [Synth 8-6014] Unused sequential element cnt_retr_ar_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2087]
+WARNING: [Synth 8-6014] Unused sequential element cnt_retr_w_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2088]
+WARNING: [Synth 8-6014] Unused sequential element cnt_retr_br_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2089]
+WARNING: [Synth 8-6014] Unused sequential element retr_first_cyc_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2090]
+WARNING: [Synth 8-6014] Unused sequential element retr_first_cause_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2091]
+WARNING: [Synth 8-6014] Unused sequential element retr_first_chan_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2092]
+WARNING: [Synth 8-6014] Unused sequential element retr_seen_q_reg was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2093]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_cur_q_reg[0] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2197]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_cur_q_reg[1] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2197]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_cur_q_reg[2] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2197]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_cur_q_reg[3] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2197]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_cur_q_reg[4] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2197]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_max_q_reg[0] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2198]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_max_q_reg[1] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2198]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_max_q_reg[2] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2198]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_max_q_reg[3] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2198]
+WARNING: [Synth 8-6014] Unused sequential element stall_up_max_q_reg[4] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2198]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_cur_q_reg[0] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2199]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_cur_q_reg[1] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2199]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_cur_q_reg[2] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2199]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_cur_q_reg[3] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2199]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_cur_q_reg[4] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2199]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_max_q_reg[0] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2200]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_max_q_reg[1] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2200]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_max_q_reg[2] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2200]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_max_q_reg[3] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2200]
+WARNING: [Synth 8-6014] Unused sequential element stall_dn_max_q_reg[4] was removed.  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:2200]
+WARNING: [Synth 8-7137] Register addr_min_q_reg in module wrapper has both Set and reset with same priority. This may cause simulation mismatches. Consider rewriting code  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1856]
+WARNING: [Synth 8-7137] Register addr_max_q_reg in module wrapper has both Set and reset with same priority. This may cause simulation mismatches. Consider rewriting code  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1857]
+WARNING: [Synth 8-7137] Register cnt_pgchg_q_reg in module wrapper has both Set and reset with same priority. This may cause simulation mismatches. Consider rewriting code  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1858]
+WARNING: [Synth 8-7137] Register last_pg_q_reg in module wrapper has both Set and reset with same priority. This may cause simulation mismatches. Consider rewriting code  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1859]
+WARNING: [Synth 8-7137] Register pg_seen_q_reg in module wrapper has both Set and reset with same priority. This may cause simulation mismatches. Consider rewriting code  [/home/jc/Work/Git/riscv-iommu-demo/armor/SRC/wrapper.sv:1860]
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[aw_ready] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[ar_ready] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[w_ready] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][5] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][4] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][3] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][2] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][id][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][resp][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][resp][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[b][user][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][5] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][4] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][3] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][2] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][id][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][63] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][62] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][61] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][60] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][59] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][58] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][57] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][56] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][55] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][54] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][53] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][52] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][51] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][50] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][49] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][48] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][47] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][46] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][45] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][44] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][43] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][42] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][41] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][40] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][39] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][38] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][37] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][36] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][35] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][34] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][33] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][32] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][31] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][30] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][29] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][28] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][27] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][26] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][25] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][24] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][23] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][22] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][21] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][20] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][19] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][18] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][17] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][16] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][15] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][14] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][13] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][12] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][11] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][10] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][9] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][8] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][7] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][6] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][5] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][4] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][3] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][2] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][data][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][resp][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][resp][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port resp_wrapper_iommu_i[r][user][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][id][3] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][id][2] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][id][1] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][id][0] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][63] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][62] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][61] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][60] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][59] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][58] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][57] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][56] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][55] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][54] in module outs_req_monitor is either unconnected or has no load
+WARNING: [Synth 8-7129] Port req_IP_wrapper_i[aw][addr][53] in module outs_req_monitor is either unconnected or has no load
+INFO: [Common 17-14] Message 'Synth 8-7129' appears 100 times and further instances of the messages will be disabled. Use the Tcl command set_msg_config to change the current settings.
+---------------------------------------------------------------------------------
+Finished Synthesize : Time (s): cpu = 00:00:03 ; elapsed = 00:00:04 . Memory (MB): peak = 1804.254 ; gain = 464.594 ; free physical = 8524 ; free virtual = 47102
+Synthesis current peak Physical Memory [PSS] (MB): peak = 981.937; parent = 833.467; children = 148.470
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2785.387; parent = 1804.258; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Constraint Validation : Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 1822.066 ; gain = 482.406 ; free physical = 8742 ; free virtual = 47321
+Synthesis current peak Physical Memory [PSS] (MB): peak = 981.937; parent = 833.467; children = 153.477
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2803.199; parent = 1822.070; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Loading Part and Timing Information
+---------------------------------------------------------------------------------
+Loading part: xc7k325tffg900-2
+INFO: [Device 21-403] Loading part xc7k325tffg900-2
+---------------------------------------------------------------------------------
+Finished Loading Part and Timing Information : Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 1830.070 ; gain = 490.410 ; free physical = 8742 ; free virtual = 47321
+Synthesis current peak Physical Memory [PSS] (MB): peak = 981.937; parent = 833.467; children = 153.477
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2811.203; parent = 1830.074; children = 981.129
+---------------------------------------------------------------------------------
+INFO: [Synth 8-802] inferred FSM for state register 'w_state_q_reg' in module 'wrapper'
+---------------------------------------------------------------------------------------------------
+                   State |                     New Encoding |                Previous Encoding 
+---------------------------------------------------------------------------------------------------
+            ARMOR_W_IDLE |                              001 |                               00
+            ARMOR_W_DATA |                              010 |                               01
+            ARMOR_W_RESP |                              100 |                               10
+---------------------------------------------------------------------------------------------------
+INFO: [Synth 8-3354] encoded FSM with state register 'w_state_q_reg' using encoding 'one-hot' in module 'wrapper'
+---------------------------------------------------------------------------------
+Finished RTL Optimization Phase 2 : Time (s): cpu = 00:00:05 ; elapsed = 00:00:05 . Memory (MB): peak = 1868.938 ; gain = 529.277 ; free physical = 8556 ; free virtual = 47136
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1032.259; parent = 878.794; children = 153.477
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 2850.070; parent = 1868.941; children = 981.129
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start RTL Component Statistics 
+---------------------------------------------------------------------------------
+Detailed RTL Component Info : 
++---Adders : 
+	   2 Input   32 Bit       Adders := 1     
+	   2 Input   16 Bit       Adders := 1     
+	   2 Input   11 Bit       Adders := 1     
+	   2 Input    9 Bit       Adders := 2     
+	   2 Input    8 Bit       Adders := 8     
+	   2 Input    7 Bit       Adders := 4     
+	   3 Input    7 Bit       Adders := 2     
+	   2 Input    6 Bit       Adders := 5     
+	   2 Input    5 Bit       Adders := 1     
+	   2 Input    4 Bit       Adders := 1     
+	   2 Input    3 Bit       Adders := 1     
+	   2 Input    2 Bit       Adders := 1     
++---Registers : 
+	               64 Bit    Registers := 7     
+	               32 Bit    Registers := 2     
+	               24 Bit    Registers := 1     
+	               20 Bit    Registers := 1     
+	               16 Bit    Registers := 2     
+	               11 Bit    Registers := 1     
+	                8 Bit    Registers := 12    
+	                7 Bit    Registers := 3     
+	                6 Bit    Registers := 27    
+	                5 Bit    Registers := 1     
+	                4 Bit    Registers := 2     
+	                3 Bit    Registers := 1     
+	                2 Bit    Registers := 4     
+	                1 Bit    Registers := 54    
++---Muxes : 
+	   2 Input   64 Bit        Muxes := 13    
+	  36 Input   64 Bit        Muxes := 1     
+	   2 Input   32 Bit        Muxes := 5     
+	   2 Input   24 Bit        Muxes := 1     
+	   2 Input   20 Bit        Muxes := 1     
+	   2 Input   16 Bit        Muxes := 6     
+	   2 Input   11 Bit        Muxes := 1     
+	   2 Input    8 Bit        Muxes := 14    
+	   3 Input    8 Bit        Muxes := 1     
+	   2 Input    7 Bit        Muxes := 9     
+	   2 Input    6 Bit        Muxes := 59    
+	   3 Input    6 Bit        Muxes := 1     
+	   2 Input    5 Bit        Muxes := 2     
+	   2 Input    4 Bit        Muxes := 7     
+	   2 Input    3 Bit        Muxes := 2     
+	   2 Input    2 Bit        Muxes := 21    
+	   3 Input    2 Bit        Muxes := 2     
+	   2 Input    1 Bit        Muxes := 117   
+	   4 Input    1 Bit        Muxes := 1     
+	   5 Input    1 Bit        Muxes := 6     
+	   3 Input    1 Bit        Muxes := 13    
+---------------------------------------------------------------------------------
+Finished RTL Component Statistics 
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Part Resource Summary
+---------------------------------------------------------------------------------
+Part Resources:
+DSPs: 840 (col length:140)
+BRAMs: 890 (col length: RAMB18 140 RAMB36 70)
+---------------------------------------------------------------------------------
+Finished Part Resource Summary
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Cross Boundary and Area Optimization
+---------------------------------------------------------------------------------
+WARNING: [Synth 8-7080] Parallel synthesis criteria is not met
+---------------------------------------------------------------------------------
+Finished Cross Boundary and Area Optimization : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 8394 ; free virtual = 46985
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1282.903; parent = 1122.737; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+No constraint files found.
+---------------------------------------------------------------------------------
+Start Timing Optimization
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Timing Optimization : Time (s): cpu = 00:00:09 ; elapsed = 00:00:09 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 8357 ; free virtual = 46948
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Technology Mapping
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Technology Mapping : Time (s): cpu = 00:00:10 ; elapsed = 00:00:10 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 8318 ; free virtual = 46908
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Flattening Before IO Insertion
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Final Netlist Cleanup
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished IO Insertion : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7619 ; free virtual = 46210
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Instances
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Instances : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7603 ; free virtual = 46194
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Rebuilding User Hierarchy
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Rebuilding User Hierarchy : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7588 ; free virtual = 46178
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Ports
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Ports : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7580 ; free virtual = 46170
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Handling Custom Attributes
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Handling Custom Attributes : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7572 ; free virtual = 46162
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Renaming Generated Nets
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Finished Renaming Generated Nets : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7564 ; free virtual = 46155
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+---------------------------------------------------------------------------------
+Start Writing Synthesis Report
+---------------------------------------------------------------------------------
+
+Report BlackBoxes: 
++-+--------------+----------+
+| |BlackBox name |Instances |
++-+--------------+----------+
++-+--------------+----------+
+
+Report Cell Usage: 
++------+-------+------+
+|      |Cell   |Count |
++------+-------+------+
+|1     |CARRY4 |    77|
+|2     |LUT1   |    52|
+|3     |LUT2   |    89|
+|4     |LUT3   |   159|
+|5     |LUT4   |   198|
+|6     |LUT5   |   111|
+|7     |LUT6   |   473|
+|8     |FDCE   |   534|
+|9     |FDPE   |     1|
+|10    |FDRE   |    85|
+|11    |FDSE   |    32|
++------+-------+------+
+
+Report Instance Areas: 
++------+------------------------+---------------------+------+
+|      |Instance                |Module               |Cells |
++------+------------------------+---------------------+------+
+|1     |top                     |                     |  1811|
+|2     |  i_wrap                |wrapper              |  1811|
+|3     |    Dev_ID_extractor    |ID_extractor         |   135|
+|4     |    addr_extractor_inst |address_extractor    |   124|
+|5     |    comparator_inst     |id_comparator        |   239|
+|6     |    i_w_skid            |w_skid_buffer        |   182|
+|7     |    int_monitor_inst    |interrupt_monitor    |    68|
+|8     |    msi_detect_inst     |msi_detector         |     5|
+|9     |    outs_monitor_inst   |outs_req_monitor     |    76|
+|10    |    req_flow_mon_inst   |request_flow_monitor |    96|
+|11    |    sec_mon             |security_monitor     |   167|
++------+------------------------+---------------------+------+
+---------------------------------------------------------------------------------
+Finished Writing Synthesis Report : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7579 ; free virtual = 46169
+Synthesis current peak Physical Memory [PSS] (MB): peak = 1284.251; parent = 1124.085; children = 160.166
+Synthesis current peak Virtual Memory [VSS] (MB): peak = 3009.352; parent = 2028.223; children = 981.129
+---------------------------------------------------------------------------------
+Synthesis finished with 0 errors, 0 critical warnings and 3402 warnings.
+Synthesis Optimization Runtime : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.219 ; gain = 688.559 ; free physical = 7663 ; free virtual = 46254
+Synthesis Optimization Complete : Time (s): cpu = 00:00:12 ; elapsed = 00:00:12 . Memory (MB): peak = 2028.227 ; gain = 688.559 ; free physical = 7796 ; free virtual = 46386
+INFO: [Project 1-571] Translating synthesized netlist
+Netlist sorting complete. Time (s): cpu = 00:00:00.02 ; elapsed = 00:00:00.01 . Memory (MB): peak = 2032.188 ; gain = 0.000 ; free physical = 7825 ; free virtual = 46415
+INFO: [Netlist 29-17] Analyzing 77 Unisim elements for replacement
+INFO: [Netlist 29-28] Unisim Transformation completed in 0 CPU seconds
+INFO: [Project 1-570] Preparing netlist for logic optimization
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2152.867 ; gain = 0.000 ; free physical = 8934 ; free virtual = 47518
+INFO: [Project 1-111] Unisim Transformation Summary:
+No Unisim elements were transformed.
+
+Synth Design complete, checksum: 8f68d496
+INFO: [Common 17-83] Releasing license: Synthesis
+46 Infos, 192 Warnings, 0 Critical Warnings and 0 Errors encountered.
+synth_design completed successfully
+synth_design: Time (s): cpu = 00:00:16 ; elapsed = 00:00:15 . Memory (MB): peak = 2152.867 ; gain = 821.230 ; free physical = 9138 ; free virtual = 47721
+# create_clock -period 20.000 -name clk_i [get_ports clk_i]
+# opt_design
+Command: opt_design
+Attempting to get a license for feature 'Implementation' and/or device 'xc7k325t'
+INFO: [Common 17-349] Got license for feature 'Implementation' and/or device 'xc7k325t'
+INFO: [Common 17-1540] The version limit for your license is '2024.11' and has expired for new software. A version limit expiration means that, although you may be able to continue to use the current version of tools or IP with this license, you will not be eligible for new releases.
+Running DRC as a precondition to command opt_design
+
+Starting DRC Task
+INFO: [DRC 23-27] Running DRC with 8 threads
+INFO: [Project 1-461] DRC finished with 0 Errors
+INFO: [Project 1-462] Please refer to the DRC report (report_drc) for more information.
+
+Time (s): cpu = 00:00:01 ; elapsed = 00:00:01 . Memory (MB): peak = 2216.898 ; gain = 64.031 ; free physical = 9351 ; free virtual = 47928
+
+Starting Cache Timing Information Task
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+Ending Cache Timing Information Task | Checksum: 8f73f03c
+
+Time (s): cpu = 00:00:04 ; elapsed = 00:00:04 . Memory (MB): peak = 2513.070 ; gain = 296.172 ; free physical = 10008 ; free virtual = 48585
+
+Starting Logic Optimization Task
+
+Phase 1 Retarget
+INFO: [Opt 31-1287] Pulled Inverter i_wrap/resp_CPU_Wrapper_o[r][last]_INST_0 into driver instance i_wrap/resp_CPU_Wrapper_o[r][last]_INST_0_i_1, which resulted in an inversion of 3 pins
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+INFO: [Opt 31-49] Retargeted 0 cell(s).
+Phase 1 Retarget | Checksum: c62f5c2d
+
+Time (s): cpu = 00:00:00.03 ; elapsed = 00:00:00.06 . Memory (MB): peak = 2741.039 ; gain = 0.000 ; free physical = 9697 ; free virtual = 48274
+INFO: [Opt 31-389] Phase Retarget created 0 cells and removed 1 cells
+
+Phase 2 Constant propagation
+INFO: [Opt 31-138] Pushed 0 inverter(s) to 0 load pin(s).
+Phase 2 Constant propagation | Checksum: c62f5c2d
+
+Time (s): cpu = 00:00:00.04 ; elapsed = 00:00:00.07 . Memory (MB): peak = 2741.039 ; gain = 0.000 ; free physical = 9715 ; free virtual = 48292
+INFO: [Opt 31-389] Phase Constant propagation created 0 cells and removed 0 cells
+
+Phase 3 Sweep
+Phase 3 Sweep | Checksum: 138be1652
+
+Time (s): cpu = 00:00:00.05 ; elapsed = 00:00:00.08 . Memory (MB): peak = 2741.039 ; gain = 0.000 ; free physical = 9739 ; free virtual = 48316
+INFO: [Opt 31-389] Phase Sweep created 0 cells and removed 0 cells
+
+Phase 4 BUFG optimization
+Phase 4 BUFG optimization | Checksum: 138be1652
+
+Time (s): cpu = 00:00:00.06 ; elapsed = 00:00:00.09 . Memory (MB): peak = 2773.055 ; gain = 32.016 ; free physical = 9749 ; free virtual = 48325
+INFO: [Opt 31-662] Phase BUFG optimization created 0 cells of which 0 are BUFGs and removed 0 cells.
+
+Phase 5 Shift Register Optimization
+INFO: [Opt 31-1064] SRL Remap converted 0 SRLs to 0 registers and converted 0 registers of register chains to 0 SRLs
+Phase 5 Shift Register Optimization | Checksum: 138be1652
+
+Time (s): cpu = 00:00:00.06 ; elapsed = 00:00:00.09 . Memory (MB): peak = 2773.055 ; gain = 32.016 ; free physical = 9749 ; free virtual = 48325
+INFO: [Opt 31-389] Phase Shift Register Optimization created 0 cells and removed 0 cells
+
+Phase 6 Post Processing Netlist
+Phase 6 Post Processing Netlist | Checksum: 138be1652
+
+Time (s): cpu = 00:00:00.06 ; elapsed = 00:00:00.09 . Memory (MB): peak = 2773.055 ; gain = 32.016 ; free physical = 9749 ; free virtual = 48325
+INFO: [Opt 31-389] Phase Post Processing Netlist created 0 cells and removed 0 cells
+Opt_design Change Summary
+=========================
+
+
+-------------------------------------------------------------------------------------------------------------------------
+|  Phase                        |  #Cells created  |  #Cells Removed  |  #Constrained objects preventing optimizations  |
+-------------------------------------------------------------------------------------------------------------------------
+|  Retarget                     |               0  |               1  |                                              0  |
+|  Constant propagation         |               0  |               0  |                                              0  |
+|  Sweep                        |               0  |               0  |                                              0  |
+|  BUFG optimization            |               0  |               0  |                                              0  |
+|  Shift Register Optimization  |               0  |               0  |                                              0  |
+|  Post Processing Netlist      |               0  |               0  |                                              0  |
+-------------------------------------------------------------------------------------------------------------------------
+
+
+
+Starting Connectivity Check Task
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2773.055 ; gain = 0.000 ; free physical = 9749 ; free virtual = 48325
+Ending Logic Optimization Task | Checksum: 10ab22498
+
+Time (s): cpu = 00:00:00.08 ; elapsed = 00:00:00.1 . Memory (MB): peak = 2773.055 ; gain = 32.016 ; free physical = 9749 ; free virtual = 48325
+
+Starting Power Optimization Task
+INFO: [Pwropt 34-132] Skipping clock gating for clocks with a period < 2.00 ns.
+Ending Power Optimization Task | Checksum: 10ab22498
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2773.055 ; gain = 0.000 ; free physical = 9907 ; free virtual = 48483
+
+Starting Final Cleanup Task
+Ending Final Cleanup Task | Checksum: 10ab22498
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2773.055 ; gain = 0.000 ; free physical = 9907 ; free virtual = 48483
+
+Starting Netlist Obfuscation Task
+Netlist sorting complete. Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2773.055 ; gain = 0.000 ; free physical = 9907 ; free virtual = 48483
+Ending Netlist Obfuscation Task | Checksum: 10ab22498
+
+Time (s): cpu = 00:00:00 ; elapsed = 00:00:00 . Memory (MB): peak = 2773.055 ; gain = 0.000 ; free physical = 9907 ; free virtual = 48483
+INFO: [Common 17-83] Releasing license: Implementation
+19 Infos, 0 Warnings, 0 Critical Warnings and 0 Errors encountered.
+opt_design completed successfully
+opt_design: Time (s): cpu = 00:00:07 ; elapsed = 00:00:07 . Memory (MB): peak = 2773.055 ; gain = 620.188 ; free physical = 9907 ; free virtual = 48483
+# report_utilization      -file $root/armor/ooc/ooc_utilization$sfx.rpt
+# report_utilization -hierarchical -hierarchical_depth 3 \
+#                         -file $root/armor/ooc/ooc_utilization_hier$sfx.rpt
+# report_timing_summary   -file $root/armor/ooc/ooc_timing$sfx.rpt
+INFO: [Timing 38-35] Done setting XDC timing constraints.
+INFO: [Timing 38-91] UpdateTimingParams: Speed grade: -2, Delay Type: min_max.
+INFO: [Timing 38-191] Multithreading enabled for timing update using a maximum of 8 CPUs
+WARNING: [Timing 38-242] The property HD.CLK_SRC of clock port "clk_i" is not set. In out-of-context mode, this prevents timing estimation for clock delay/skew
+Resolution: Set the HD.CLK_SRC property of the out-of-context port to the location of the clock buffer instance in the top-level design
+# puts "=== OOC$sfx : [llength [get_cells -hier -filter {PRIMITIVE_GROUP == LUT}]] LUT, [llength [get_cells -hier -filter {PRIMITIVE_GROUP == FLOP_LATCH}]] bascules"
+=== OOC_abl_6_fresh : 1081 LUT, 652 bascules
+INFO: [Common 17-206] Exiting Vivado at Fri Dec  4 18:08:36 2026...
