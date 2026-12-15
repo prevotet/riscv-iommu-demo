@@ -10,18 +10,20 @@ Dépôts concernés :
 - **Article et lettre de réponse** : `article_jsa` (GitLab INSA, `trust_gw/article_jsa`),
   branche `main`. Voir son `CLAUDE.md` et `etat_revision.md`.
 
-## 0. Mode de travail décidé le 2026-12-15
+## 0. Mode de travail (mis à jour le 2026-12-15 au soir)
 
-- Ce test se fait **en parallèle** sur le PC de la carte. L'article continue sans l'attendre :
-  il dit déjà « validated in simulation only », ce qui est défendable tel quel.
+- **Décision : l'article et la lettre de réponse ne parlent pas de cette faille**, la version
+  soumise n'en parlait pas. Le test sur carte **ne modifie pas `article_jsa`** : ne toucher ni
+  à `article_corrected.tex` ni à `answers.tex` à partir de ses résultats.
+- Le test se fait **en parallèle** sur le PC de la carte. Il sert au RTL : savoir si la faille
+  se reproduit sur la carte et si la correction tient, pour une version ultérieure du wrapper
+  (et, si l'équipe le décide plus tard, pour un second tour ou un autre article).
 - **Priorité : campagnes A, B, C** (section 5.2). D est **facultatif** et ne se lance qu'après
-  accord de l'équipe : il peut changer les chiffres publiés de SC03.
-- **Date limite : 2026-12-22.** Des résultats arrivés après ne vont pas dans la resoumission
-  (prévue vers le 25) ; ils restent pour un second tour ou la version finale.
+  accord de l'équipe.
 - Si le contournement ne se reproduit pas sur carte (aval qui plafonne sous 16), c'est un
   résultat aussi : le noter tel quel, sans forcer.
 - Communiquer les résultats en ajoutant une entrée datée en tête de `doc/REPRENDRE.md` et en
-  poussant la branche `outs-fix` ; le texte de l'article se met à jour dans `article_jsa`.
+  poussant la branche `outs-fix`.
 
 ---
 
@@ -80,7 +82,7 @@ git status                       # NE RIEN ÉCRASER : vérifier les modification
 git checkout outs-fix            # ou : git worktree add ../riscv-iommu-demo-outsfix outs-fix
 git submodule update --init cva6 bao-hypervisor opensbi   # selon ce qui est déjà initialisé
 
-cd <chemin>/article_jsa && git pull
+cd <chemin>/article_jsa && git pull      # pour lecture seulement : le test ne le modifie pas
 ```
 
 Vérifier que la simulation se reproduit avant toute synthèse :
@@ -156,28 +158,20 @@ attendue est **à jeter**, pas à interpréter.
 
 **B et C se jouent aussi à la borne calibrée** (`ARMOR_MAXOUTS=3`, `ATK_COUNT=2`) : en
 simulation, le contournement y garde 80 lectures en aval sans verdict (`armor/tb/README.md`,
-« Borne calibrée à 3 »). C'est le cas qui compte le plus pour l'article, qui présente la
-borne calibrée comme la bonne configuration.
+« Borne calibrée à 3 »). C'est le cas le plus significatif : la borne calibrée est celle
+que l'article présente comme la bonne configuration.
 
 **Point à surveiller en B** : la capacité réelle de l'aval (IOMMU, crossbar) en lectures
 retenues est inconnue. Si l'occupation plafonne sous 16 avec `0x331`, le contournement n'a pas
 d'effet sur cette carte (à dire tel quel), mais la faille reste dans le RTL.
 
-## 6. Ensuite : l'article (`article_jsa`)
+## 6. Et l'article ?
 
-Le texte actuel (commit `402e671`) dit : contournement confirmé **en simulation**, correction
-**validée en simulation seulement, absente du bitstream évalué** (§4.4.2, §6.6, réponse à R1.3).
-Selon les résultats :
-
-- B confirme et C corrige → remplacer « in simulation » par la mesure sur carte (occupation
-  max, verdicts, coût LHA), et dire que la correction est dans un bitstream v20 mesuré.
-- D : **décision d'équipe**. Soit on garde les chiffres publiés (v19) et on ajoute une ligne
-  « avec OUTS_FIX » à `tbl:detection` et `tbl:outsweep`, soit on bascule. Ne pas remplacer
-  silencieusement les chiffres du lot publié.
-- Le coût (4.3) va dans `tbl:mechcost` ou en une phrase en §4.4.2.
-- Déclarer dans la lettre (R1.3) ce qui a été mesuré.
-
-Conventions de l'article : voir `article_jsa/CLAUDE.md`.
+**Rien à faire dans `article_jsa`** (décision du 2026-12-15 au soir, voir section 0). L'article
+révisé décrit le compteur d'en-vol tel qu'il est dans le bitstream évalué (remis à zéro en fin
+de blocage et après 255 cycles d'inactivité), sans mentionner la faille ni sa correction. Les
+résultats du test restent dans ce dépôt (`doc/REPRENDRE.md`, `results/`). Toute utilisation
+ultérieure dans une publication est une décision d'équipe.
 
 ## 7. Ordre de grandeur
 

@@ -13,7 +13,8 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > d'observation `0x40[47:40]` (occupation réelle max de l'aval), les bancs
 > (`armor/tb/run_outs_evade.sh`, `OUTSFIX=1 ./run_sim.sh 3`), et le plan carte : mode 9 de
 > `accel_wrap`, firmware `-DARMOR_OUTSFIX=1 -DBENCH_OUTS_EVADE`, bitstream v20, campagnes A–D.
-> Rien de tout cela n'est encore sur carte. Article : `article_jsa` @ `402e671`.
+> Rien de tout cela n'est encore sur carte. **Décision du 15/12 au soir : l'article et la lettre
+> ne parlent pas de la faille ; le test carte ne modifie pas `article_jsa`** (plan, sections 0 et 6).
 
 > ### 2026-12-04 (soir) — **WP3 : v19 et l'attaquant juste sous les bornes**
 >
