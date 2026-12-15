@@ -10,6 +10,19 @@ Dépôts concernés :
 - **Article et lettre de réponse** : `article_jsa` (GitLab INSA, `trust_gw/article_jsa`),
   branche `main`. Voir son `CLAUDE.md` et `etat_revision.md`.
 
+## 0. Mode de travail décidé le 2026-12-15
+
+- Ce test se fait **en parallèle** sur le PC de la carte. L'article continue sans l'attendre :
+  il dit déjà « validated in simulation only », ce qui est défendable tel quel.
+- **Priorité : campagnes A, B, C** (section 5.2). D est **facultatif** et ne se lance qu'après
+  accord de l'équipe : il peut changer les chiffres publiés de SC03.
+- **Date limite : 2026-12-22.** Des résultats arrivés après ne vont pas dans la resoumission
+  (prévue vers le 25) ; ils restent pour un second tour ou la version finale.
+- Si le contournement ne se reproduit pas sur carte (aval qui plafonne sous 16), c'est un
+  résultat aussi : le noter tel quel, sans forcer.
+- Communiquer les résultats en ajoutant une entrée datée en tête de `doc/REPRENDRE.md` et en
+  poussant la branche `outs-fix` ; le texte de l'article se met à jour dans `article_jsa`.
+
 ---
 
 ## 1. Ce qui a été trouvé
@@ -135,7 +148,7 @@ Flasher avec `tools/program_fpga.sh` **deux fois** (cf. `doc/REPRENDRE.md`).
 | A | `REF20` | référence (`BASE_FLAGS`, CTRL `0x331`) | 6 | **Non-régression** : identique au v19 (SC01–SC04 50/50, FP=0, profil w1), cf. `results/mesures_2026-12-05_lhafresh_0x331.csv` |
 | B | `OEV0` | `-DBENCH_OUTS_EVADE`, CTRL `0x331` | 6 | Le contournement **sur carte** : occupation réelle max qui croît avec K au-delà de 16, **0 verdict OUTS**, et le coût pour le LHA |
 | C | `OEV1` | `-DBENCH_OUTS_EVADE -DARMOR_OUTSFIX=1`, CTRL `0x4331` | 6 | Occupation réelle max **≤ 16**, verdicts OUTS, LHA protégé |
-| D | `GREF20F` | lot de référence SC03 (`-DBENCH_LHA_FRESH`, comme le lot `0x331` publié) avec `-DARMOR_OUTSFIX=1` | 60 | SC03 contenu par verdict, en-vol seul, timeouts, Lp50, w1 cy/tx — à comparer à 71,3 % / 12,2 % / 28,7 % / 237 / 38–47 |
+| D (facultatif, accord d'équipe) | `GREF20F` | lot de référence SC03 (`-DBENCH_LHA_FRESH`, comme le lot `0x331` publié) avec `-DARMOR_OUTSFIX=1` | 60 | SC03 contenu par verdict, en-vol seul, timeouts, Lp50, w1 cy/tx — à comparer à 71,3 % / 12,2 % / 28,7 % / 237 / 38–47 |
 | E | facultatif | balayage G3..G16 avec OUTS_FIX ; nuit longue de trafic honnête avec OUTS_FIX | — | `tbl:outsweep` avec la correction ; FP |
 
 Garde-fous de `campagne.sh` : une ligne dont `vMAGIC`, `end=` ou `cfg=` n'est pas celle
