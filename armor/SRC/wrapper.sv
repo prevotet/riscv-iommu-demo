@@ -250,6 +250,8 @@ logic [23:0]            cnt_winact_q;
 //  autre chose et l'hypothese tombe. Remis a zero par CNT_CLR comme les autres.
 // =============================================================================
 logic [7:0]             cnt_outsmax_q;
+logic [7:0]             cnt_dnoccmax_q;   // 0x40[47:40] : occupation reelle max de l'aval (revision JSA)
+logic [7:0]             dn_occ;
 logic                   flow_win_close;  // dernier cycle de la fenetre courante
 
 assign flow_win_close = (flow_window_cnt == FLOW_WINDOW_C - 1);
@@ -1065,7 +1067,8 @@ outs_req_monitor #(
     .req_IP_wrapper_i(req_IP_wrapper_i),
     .overflow_flag(overflow_flag_outs),
     .block_req(block_req_outs),
-    .outstanding_o(outs_depth)
+    .outstanding_o(outs_depth),
+    .dn_occ_o(dn_occ)
 );
 interrupt_monitor #(
     .WINDOW_CYCLES(1024),
@@ -1454,6 +1457,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
         cnt_reqmax_q  <= 8'h0;
         cnt_winact_q  <= 24'h0;
         cnt_outsmax_q <= 8'h0;
+        cnt_dnoccmax_q <= 8'h0;
         dev_id_last_q <= '0;
     end else begin
         ban_d   <= block_ip_o;
@@ -1480,6 +1484,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
             cnt_reqmax_q  <= 8'h0;
             cnt_winact_q  <= 24'h0;
             cnt_outsmax_q <= 8'h0;
+            cnt_dnoccmax_q <= 8'h0;
         end else begin
             if (block_ip_o     && !ban_d)   cnt_banned_q <= cnt_banned_q + 1;
             if (block_req_flow && !storm_d) cnt_storm_q  <= cnt_storm_q  + 1;
@@ -1493,6 +1498,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
             // DERNIER cycle de la fenetre, le seul ou le compte est complet.
             if (flow_req_cnt > cnt_reqmax_q) cnt_reqmax_q <= flow_req_cnt;
             if (outs_depth   > cnt_outsmax_q) cnt_outsmax_q <= outs_depth;
+            if (dn_occ       > cnt_dnoccmax_q) cnt_dnoccmax_q <= dn_occ;
             if (flow_win_close && flow_req_cnt != 8'h0 &&
                 cnt_winact_q != 24'hFF_FFFF)
                 cnt_winact_q <= cnt_winact_q + 24'd1;
@@ -2356,7 +2362,7 @@ always_comb begin
         // [31:0] episodes de saturation ; [39:32] OUTS_MAX, plus forte profondeur
         // d'en-vol atteinte depuis CNT_CLR (seuil MAX_OUTSTANDING = 16). Meme
         // logement que REQ_MAX dans 0x38, et pour la meme raison.
-        5'd8:    csr_rdata = `OBS({24'h0, cnt_outsmax_q, cnt_outs_q});
+        5'd8:    csr_rdata = `OBS({16'h0, cnt_dnoccmax_q, cnt_outsmax_q, cnt_outs_q});
         5'd9:    csr_rdata = `OBS({32'h0, cnt_msi_q});
         5'd10:   csr_rdata = `OBS({{(64-DevIDWidth){1'b0}}, dev_id_last_q});
         5'd11:   csr_rdata = 64'h41524D4F52000012;

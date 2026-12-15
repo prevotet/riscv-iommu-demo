@@ -5,6 +5,16 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-15 — **OUTS_FIX : faille du moniteur d'en-vol, correction en simulation, test carte à faire**
+>
+> **REPRENDRE ICI, branche `outs-fix`.** Tout est dans **`doc/PLAN_OUTS_FIX.md`** : la faille
+> (purge du compteur d'en-vol après 255 cycles d'inactivité → 150 lectures retenues pour une
+> borne de 16, sans verdict, en simulation), la correction `CTRL[14]` OUTS_FIX, le registre
+> d'observation `0x40[47:40]` (occupation réelle max de l'aval), les bancs
+> (`armor/tb/run_outs_evade.sh`, `OUTSFIX=1 ./run_sim.sh 3`), et le plan carte : mode 9 de
+> `accel_wrap`, firmware `-DARMOR_OUTSFIX=1 -DBENCH_OUTS_EVADE`, bitstream v20, campagnes A–D.
+> Rien de tout cela n'est encore sur carte. Article : `article_jsa` @ `402e671`.
+
 > ### 2026-12-04 (soir) — **WP3 : v19 et l'attaquant juste sous les bornes**
 >
 > **REPRENDRE ICI.** Bitstream **v19** = v18 (`2ab97c0`, wrapper identique) + `ATK_COUNT` (0x50 de

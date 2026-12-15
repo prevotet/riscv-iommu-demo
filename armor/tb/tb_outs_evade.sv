@@ -137,6 +137,17 @@ module tb_outs_evade;
         req_csr.b_ready <= 1'b0;
     endtask
 
+    task automatic csr_read(input logic [63:0] addr, output logic [63:0] data);
+        @(posedge clk_i);
+        req_csr.ar.addr <= addr; req_csr.ar.id <= 6'h2; req_csr.ar.len <= 8'd0; req_csr.ar_valid <= 1'b1;
+        do @(posedge clk_i); while (!resp_csr.ar_ready);
+        req_csr.ar_valid <= 1'b0; req_csr.r_ready <= 1'b1;
+        do @(posedge clk_i); while (!resp_csr.r_valid);
+        data = resp_csr.r.data;
+        @(posedge clk_i);
+        req_csr.r_ready <= 1'b0;
+    endtask
+
     // --------------------------------------------------------------- attaque
     task automatic one_read(input int unsigned k);
         int unsigned guard;
@@ -182,6 +193,12 @@ module tb_outs_evade;
             repeat (PAUSE) @(posedge clk_i);
         end
         repeat (50) @(posedge clk_i);
+        begin
+            logic [63:0] r40;
+            csr_read(64'h40, r40);
+            $display("CSR 0x40 : en-vol max (compteur)=%0d, occupation reelle max de l'aval=%0d, episodes OUTS=%0d",
+                     r40[39:32], r40[47:40], r40[31:0]);
+        end
 
         $display("RESULTAT NB=%0d GAP=%0d PAUSE=%0d NBURST=%0d OPTS=%0d : aval acceptees=%0d prises=%0d occ_max=%0d occ_fin=%0d | wrapper max=%0d | episodes OUTS=%0d STORM=%0d MSI=%0d",
                  NB, GAP, PAUSE, NBURST, OPTS, dn_acc, dn_done, dn_occ_max, dn_occ, wr_max, outs_ep, storm_ep, msi_ep);

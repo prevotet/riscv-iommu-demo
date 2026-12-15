@@ -5,11 +5,11 @@
 #  DN_AROUT lectures tant que leur reponse n'est pas prise.
 #
 #  Usage : ./run_outs_evade.sh            les six cas de reference
-#          ./run_outs_evade.sh <plusargs>  un cas, ex. PAUSE=300 OPTS=17712
+#          ./run_outs_evade.sh <plusargs>  un cas, ex. PAUSE=300 OPTS=17200
 #
 #  OPTS = bits de CTRL ajoutes a ENFORCE :
-#     1328 = WSKID|FRESH|RHOLD|BFATE (mecanismes de protocole), comportement evalue
-#    17712 = 1328 | CTRL[14] OUTS_FIX
+#      816 = WSKID|FRESH|RHOLD|WFATE : CTRL 0x331, la reference sur carte
+#    17200 = 816 | CTRL[14] OUTS_FIX : CTRL 0x4331
 #  CVA6=<chemin> si le sous-module cva6 n'est pas initialise ici.
 # =============================================================================
 set -euo pipefail
@@ -47,13 +47,14 @@ xvlog -sv --nolog -d BENCH_PROFILE \
     "$ARMOR/SRC/outs_req_flow_monitor.sv" "$ARMOR/SRC/request_flow_monitor.sv" \
     "$ARMOR/SRC/w_skid_buffer.sv" "$ARMOR/SRC/request_manager.sv" \
     "$ARMOR/SRC/response_manager.sv" "$ARMOR/SRC/security_monitor.sv" \
-    "$ARMOR/SRC/wrapper.sv" "$HERE/tb_outs_evade.sv"
+    "$ARMOR/SRC/wrapper.sv" "$HERE/tb_outs_evade.sv" > xvlog.log 2>&1 \
+    || { tail -30 xvlog.log; exit 1; }
 xelab -debug typical --nolog -timescale 1ns/1ps -s snap tb_outs_evade >/dev/null
 
 run() {
     local args=()
     for a in "$@"; do args+=("-testplusarg" "$a"); done
-    xsim snap --nolog --runall "${args[@]}" | grep RESULTAT
+    xsim snap --nolog --runall "${args[@]}" | grep -E "RESULTAT|CSR 0x40"
 }
 
 if [[ $# -gt 0 ]]; then
@@ -61,11 +62,11 @@ if [[ $# -gt 0 ]]; then
 else
     # Attaquant sous la borne de debit (une lecture tous les ~18 cycles), qui ne
     # prend jamais ses reponses ; aval de grande capacite.
-    for opts in 1328 17712; do
+    for opts in 816 17200; do
         for p in 0 200 300; do
             run GAP=15 PAUSE=$p NBURST=10 DN_AROUT=1000 OPTS=$opts
         done
     done
     # Maitre honnete (prend ses reponses), correctif actif : aucun verdict OUTS.
-    run HOLD=0 GAP=15 PAUSE=300 NBURST=10 DN_AROUT=1000 OPTS=17712
+    run HOLD=0 GAP=15 PAUSE=300 NBURST=10 DN_AROUT=1000 OPTS=17200
 fi

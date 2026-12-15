@@ -51,7 +51,13 @@ module outs_req_monitor #(
     // temoin de la saturation etait `overflow_flag`, un booleen -- impossible de
     // savoir si l'on frole le seuil ou si l'on en est loin, ce qui est
     // exactement la question posee par SC03.
-    output logic [7:0]  outstanding_o
+    output logic [7:0]  outstanding_o,
+
+    // Observabilite pure (revision JSA) : occupation reelle de l'aval,
+    // calculee comme sous OUTS_FIX mais TOUJOURS, quel que soit CTRL[14].
+    // C'est la mesure qui manque sur carte pour voir le contournement par
+    // pauses dans le bras evalue, ou le compteur fonctionnel est purge.
+    output logic [7:0]  dn_occ_o
 );
 
     // Détection des handshakes de réponses
@@ -70,6 +76,18 @@ module outs_req_monitor #(
                      && resp_wrapper_iommu_i.r.last;
     assign fix_inc = {1'b0, dn_aw_hs_i} + {1'b0, dn_ar_hs_i};
     assign fix_dec = {1'b0, dn_b_hs}    + {1'b0, dn_r_hs};
+
+    logic [7:0] dn_occ;
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) begin
+            dn_occ <= 8'h0;
+        end else begin
+            automatic logic [9:0] o = {2'b0, dn_occ} + {8'h0, fix_inc};
+            o = (o > {8'h0, fix_dec}) ? (o - {8'h0, fix_dec}) : 10'd0;
+            dn_occ <= (o > 10'd255) ? 8'hFF : o[7:0];
+        end
+    end
+    assign dn_occ_o = dn_occ;
 
     // Compteur de requêtes outstanding
     //  8 bits fixes : le seuil est reglable, le compteur doit porter la plus

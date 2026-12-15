@@ -597,9 +597,9 @@ lectures ; l'aval garde jusqu'à `DN_AROUT` lectures.
 
 | CTRL | pause | lectures retenues en aval (max) | compteur du wrapper (max) | verdicts OUTS |
 |---|---|---|---|---|
-| évalué (1328) | 0 ou 200 | 15 | 150 | 1 |
-| évalué (1328) | 300 | **150** | 15 | **0** |
-| `OUTS_FIX` (17712) | 0, 200 ou 300 | **16** | 16 | 13 |
+| évalué (`0x331`) | 0 ou 200 | 15 | 150 | 1 |
+| évalué (`0x331`) | 300 | **150** | 15 | **0** |
+| `OUTS_FIX` (`0x4331`) | 0, 200 ou 300 | **16** | 16 | 13 |
 | `OUTS_FIX`, maître honnête | 300 | 1 | 1 | 0 |
 
 **Cause.** Le compteur comptait les fronts de requête amont et décomptait les
