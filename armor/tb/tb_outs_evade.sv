@@ -79,6 +79,7 @@ module tb_outs_evade;
     int unsigned HOLD     = 1;    // 1 : l'attaquant ne prend jamais ses R
     int unsigned OPTS     = 0;    // bits de CTRL en plus d'ENFORCE
     int unsigned GAP      = 0;    // cycles d'attente entre deux lectures
+    int unsigned MAXOUTS  = 0;    // borne d'en-vol ecrite en 0x110 (0 = synthese, 16)
 
     // ------------------------------------------------------------------ aval
     int unsigned dn_occ, dn_occ_max, dn_acc, dn_done;
@@ -169,6 +170,7 @@ module tb_outs_evade;
         void'($value$plusargs("HOLD=%d", HOLD));
         void'($value$plusargs("OPTS=%d", OPTS));
         void'($value$plusargs("GAP=%d", GAP));
+        void'($value$plusargs("MAXOUTS=%d", MAXOUTS));
 
         req_in  = '0;
         req_in.ar.size  = 3'd3; req_in.ar.burst = axi_pkg::BURST_INCR; req_in.ar.len = 8'd0;
@@ -184,6 +186,7 @@ module tb_outs_evade;
         repeat (10) @(posedge clk_i);
         csr_write(64'h00, {40'h0, ACCEL_SID});          // ID_CFG
         csr_write(64'h10, 64'(OPTS) | 64'd1);            // CTRL : ENFORCE + options
+        if (MAXOUTS != 0) csr_write(64'h110, 64'(MAXOUTS) << 16);  // borne d'en-vol a l'execution
         repeat (20) @(posedge clk_i);
 
         for (int unsigned b = 0; b < NBURST; b++) begin
@@ -200,8 +203,8 @@ module tb_outs_evade;
                      r40[39:32], r40[47:40], r40[31:0]);
         end
 
-        $display("RESULTAT NB=%0d GAP=%0d PAUSE=%0d NBURST=%0d OPTS=%0d : aval acceptees=%0d prises=%0d occ_max=%0d occ_fin=%0d | wrapper max=%0d | episodes OUTS=%0d STORM=%0d MSI=%0d",
-                 NB, GAP, PAUSE, NBURST, OPTS, dn_acc, dn_done, dn_occ_max, dn_occ, wr_max, outs_ep, storm_ep, msi_ep);
+        $display("RESULTAT NB=%0d GAP=%0d PAUSE=%0d NBURST=%0d OPTS=%0d MAXOUTS=%0d : aval acceptees=%0d prises=%0d occ_max=%0d occ_fin=%0d | wrapper max=%0d | episodes OUTS=%0d STORM=%0d MSI=%0d",
+                 NB, GAP, PAUSE, NBURST, OPTS, MAXOUTS, dn_acc, dn_done, dn_occ_max, dn_occ, wr_max, outs_ep, storm_ep, msi_ep);
         $finish;
     end
 endmodule

@@ -625,3 +625,18 @@ prend ; plus aucune purge. Le compteur est alors l'occupation réelle de l'aval.
   l'occupation réelle ne dépasse jamais 1.
 
 Non présent dans le bitstream évalué (v19, `bc740f7`) ; non mesuré sur carte.
+
+#### Borne calibrée à 3 (2026-12-15)
+
+`MAXOUTS=3` écrit la borne d'en-vol en `0x110[23:16]`. Rafales de 2 lectures (`NB=2`),
+40 rafales, `GAP=15` :
+
+| CTRL | pause | occupation réelle max (aval) | verdicts OUTS |
+|---|---|---|---|
+| `0x331` | 0 | 2 | 1 |
+| `0x331` | 300 | **80** | **0** |
+| `0x4331` | 0 ou 300 | 3 | 26 |
+| `0x4331`, maître honnête | 300 | 1 | 0 |
+
+Le contournement ne dépend donc pas de la borne : la borne calibrée de l'article le subit
+aussi dans le bitstream évalué.

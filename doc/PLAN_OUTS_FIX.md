@@ -154,6 +154,11 @@ Flasher avec `tools/program_fpga.sh` **deux fois** (cf. `doc/REPRENDRE.md`).
 Garde-fous de `campagne.sh` : une ligne dont `vMAGIC`, `end=` ou `cfg=` n'est pas celle
 attendue est **à jeter**, pas à interpréter.
 
+**B et C se jouent aussi à la borne calibrée** (`ARMOR_MAXOUTS=3`, `ATK_COUNT=2`) : en
+simulation, le contournement y garde 80 lectures en aval sans verdict (`armor/tb/README.md`,
+« Borne calibrée à 3 »). C'est le cas qui compte le plus pour l'article, qui présente la
+borne calibrée comme la bonne configuration.
+
 **Point à surveiller en B** : la capacité réelle de l'aval (IOMMU, crossbar) en lectures
 retenues est inconnue. Si l'occupation plafonne sous 16 avec `0x331`, le contournement n'a pas
 d'effet sur cette carte (à dire tel quel), mais la faille reste dans le RTL.
