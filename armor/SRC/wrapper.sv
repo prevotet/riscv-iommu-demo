@@ -173,6 +173,7 @@ logic                   csr_bfate_q;      // CTRL[10] : sort de chaque ecriture 
 logic                   csr_irqen_q;      // CTRL[11] : interruption armee (v13)
 logic                   csr_rfmcnt_q;     // CTRL[12] : moniteur de flux compte les transferts (v14)
 logic                   csr_awcommit_q;   // CTRL[13] : un AW presente en aval va au bout (revision JSA)
+logic                   csr_outsfix_q;    // CTRL[14] : compteur d'en-vol = occupation reelle de l'aval (revision JSA)
 
 // =============================================================================
 //  ABLATION DE SYNTHESE (tbl:mechcost, R1.2 de la revision JSA, 2026-12-04)
@@ -1056,6 +1057,10 @@ outs_req_monitor #(
     .rst_ni(rst_ni),
     .req_fire(req_fire_signal),              // Réutilisation
     .max_outs_i(csr_maxouts_q),              // 0x110[23:16], 0 = synthese
+    .fix_i(csr_outsfix_q),                   // CTRL[14] OUTS_FIX
+    .dn_aw_hs_i(dn_aw_hs),
+    .dn_ar_hs_i(dn_ar_hs),
+    .req_wrapper_iommu_i(req_wrapper_iommu_o),
     .resp_wrapper_iommu_i(resp_wrapper_iommu_i),
     .req_IP_wrapper_i(req_IP_wrapper_i),
     .overflow_flag(overflow_flag_outs),
@@ -1537,6 +1542,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
         csr_irqen_q    <= 1'b0;   // reset : aucune interruption tant qu'on ne l'arme pas
         csr_rfmcnt_q   <= 1'b0;   // reset : comptage historique par fronts
         csr_awcommit_q <= 1'b0;   // reset : comportement evalue (v18)
+        csr_outsfix_q  <= 1'b0;   // reset : comportement evalue
         csr_thresh_q   <= 8'h0;   // reset : seuil de synthese (8)
         csr_window_q   <= 16'h0;  // reset : fenetre, en-vol et echecs de synthese
         csr_maxouts_q  <= 8'h0;
@@ -1576,6 +1582,7 @@ always_ff @(posedge clk_i or negedge rst_ni) begin
                             csr_irqen_q    <= req_CPU_Wrapper__i.w.data[11];
                             csr_rfmcnt_q   <= req_CPU_Wrapper__i.w.data[12];
                             csr_awcommit_q <= req_CPU_Wrapper__i.w.data[13];
+                            csr_outsfix_q  <= req_CPU_Wrapper__i.w.data[14];
                             csr_thresh_q   <= req_CPU_Wrapper__i.w.data[23:16];
                         end
                         //  0x110 : les trois seuils reglables a l'execution.
@@ -2335,7 +2342,7 @@ always_comb begin
         5'd0:    csr_rdata = csr_id_cfg_q;
         5'd1:    csr_rdata = csr_msi_addr_q;
         5'd2:    csr_rdata = {40'h0, csr_thresh_q,
-                              2'b00, csr_awcommit_q, csr_rfmcnt_q, csr_irqen_q, csr_bfate_q, csr_wfate_q, csr_rhold_q, csr_wcap_q, csr_txblk_q, csr_fresh_q, csr_wskid_q,
+                              1'b0, csr_outsfix_q, csr_awcommit_q, csr_rfmcnt_q, csr_irqen_q, csr_bfate_q, csr_wfate_q, csr_rhold_q, csr_wcap_q, csr_txblk_q, csr_fresh_q, csr_wskid_q,
                               csr_awfix_q, 2'b00, csr_enforce_q};
         5'd3:    csr_rdata = armor_status;
         5'd4:    csr_rdata = csr_sticky_q;

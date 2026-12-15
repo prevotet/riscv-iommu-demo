@@ -587,3 +587,41 @@ multiplexeur.
 
 Le comportement sur carte après ces correctifs n'est pas vérifié : la Genesys2
 n'est toujours pas détectée.
+
+## Moniteur d'en-vol : contournement par pauses et correctif `OUTS_FIX` (révision JSA, 2026-12-15)
+
+`./run_outs_evade.sh` (banc `tb_outs_evade.sv`) : wrapper seul, attaquant qui
+reste sous la borne de débit (une lecture toutes les ~18 cycles), ne prend
+jamais ses réponses, et se tait `PAUSE` cycles entre deux rafales de 15
+lectures ; l'aval garde jusqu'à `DN_AROUT` lectures.
+
+| CTRL | pause | lectures retenues en aval (max) | compteur du wrapper (max) | verdicts OUTS |
+|---|---|---|---|---|
+| évalué (1328) | 0 ou 200 | 15 | 150 | 1 |
+| évalué (1328) | 300 | **150** | 15 | **0** |
+| `OUTS_FIX` (17712) | 0, 200 ou 300 | **16** | 16 | 13 |
+| `OUTS_FIX`, maître honnête | 300 | 1 | 1 | 0 |
+
+**Cause.** Le compteur comptait les fronts de requête amont et décomptait les
+réponses prises par le maître ; les réponses vidées par le wrapper pendant un
+blocage ne décomptaient jamais, ce que deux purges compensaient (fin de
+blocage, 255 cycles sans activité). La seconde laisse un attaquant patient
+retenir autant de lectures que l'aval en accepte.
+
+**Correctif, `CTRL[14]` OUTS_FIX.** +1 par adresse transférée en aval, −1 par
+réponse prise en aval (B, ou R avec `r.last`), quel que soit celui qui la
+prend ; plus aucune purge. Le compteur est alors l'occupation réelle de l'aval.
+À 0, le comportement évalué est inchangé au bit près.
+
+**Non-régression, `./run_sim.sh 3`.**
+- `OUTSFIX` absent : sortie identique à celle d'avant le correctif, aval
+  historique comme aval réaliste
+  (`WSKID=1 FRESH=1 RHOLD=1 WFATE=1 BFATE=1 DN_LAT=4 DN_WGATE=1 DN_WLAT=40 DN_AWOUT=16 GUARD_MS=20 BELOW=1`).
+- `OUTSFIX=1`, aval réaliste : mêmes verdicts sur tous les pas.
+- `OUTSFIX=1`, aval historique : le compteur ne monte plus à 255 sur des
+  requêtes refusées ; le faux positif OUTS du pas légitime SC08-mode0 (7
+  requêtes bloquées) disparaît, et les bits OUTS parasites des pas STORM et MSI
+  aussi. SC03 n'y lève plus OUTS : cet aval ne garde qu'une lecture à la fois,
+  l'occupation réelle ne dépasse jamais 1.
+
+Non présent dans le bitstream évalué (v19, `bc740f7`) ; non mesuré sur carte.

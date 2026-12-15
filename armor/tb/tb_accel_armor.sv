@@ -133,6 +133,9 @@ module tb_accel_armor;
 `ifdef RFMCNT
         | (64'h1 << 12)
 `endif
+`ifdef OUTSFIX
+        | (64'h1 << 14)
+`endif
 `ifdef AWCOMMIT
         | (64'h1 << 13)
 `endif

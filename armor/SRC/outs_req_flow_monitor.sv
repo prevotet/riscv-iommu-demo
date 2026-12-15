@@ -13,6 +13,30 @@ module outs_req_monitor #(
     //  Seuil d'en-vol a l'execution. ZERO = MAX_OUTSTANDING (synthese).
     input  logic [7:0]  max_outs_i,
 
+    // =========================================================================
+    //  OCCUPATION REELLE DE L'AVAL (CTRL[14] OUTS_FIX, revision JSA).
+    //
+    //  A 0, comportement evalue : +1 par front de requete amont (req_fire),
+    //  -1 par reponse prise par le MAITRE, et deux purges -- fin de blocage et
+    //  255 cycles sans activite. Les purges compensaient un defaut : les
+    //  reponses que le wrapper vide lui-meme en aval pendant un blocage
+    //  (r_ready/b_ready forces) ne decomptaient jamais. Mais elles ouvrent une
+    //  faille, confirmee en simulation (tb_outs_evade) : un attaquant qui ne
+    //  prend pas ses reponses et se tait plus de 255 cycles entre deux rafales
+    //  voit son compteur remis a zero ; 150 lectures retenues en aval pour un
+    //  seuil de 16, sans un seul verdict.
+    //
+    //  A 1 : +1 par adresse reellement transferee en aval (AW et AR, jusqu'a 2
+    //  par cycle), -1 par reponse reellement prise en aval (B, ou R avec
+    //  r.last), quel que soit celui qui la prend -- maitre ou drainage du
+    //  wrapper. Le compteur est l'occupation de l'aval, et n'a plus besoin
+    //  d'aucune purge : pendant un blocage, le drainage le fait redescendre.
+    // =========================================================================
+    input  logic        fix_i,
+    input  logic        dn_aw_hs_i,
+    input  logic        dn_ar_hs_i,
+    input  req_iommu_t  req_wrapper_iommu_i,
+
     // Response interface (depuis IOMMU)
     input  resp_slv_t   resp_wrapper_iommu_i,
     input  req_iommu_t  req_IP_wrapper_i,
@@ -38,6 +62,15 @@ module outs_req_monitor #(
     assign r_handshake  = resp_wrapper_iommu_i.r_valid && req_IP_wrapper_i.r_ready && resp_wrapper_iommu_i.r.last;
     assign resp_complete = b_handshake | r_handshake;
 
+    //  OUTS_FIX : handshakes de l'AVAL, ready effectivement presente en aval.
+    logic dn_b_hs, dn_r_hs;
+    logic [1:0] fix_inc, fix_dec;
+    assign dn_b_hs = resp_wrapper_iommu_i.b_valid && req_wrapper_iommu_i.b_ready;
+    assign dn_r_hs = resp_wrapper_iommu_i.r_valid && req_wrapper_iommu_i.r_ready
+                     && resp_wrapper_iommu_i.r.last;
+    assign fix_inc = {1'b0, dn_aw_hs_i} + {1'b0, dn_ar_hs_i};
+    assign fix_dec = {1'b0, dn_b_hs}    + {1'b0, dn_r_hs};
+
     // Compteur de requêtes outstanding
     //  8 bits fixes : le seuil est reglable, le compteur doit porter la plus
     //  grande valeur demandable et non celle de la synthese.
@@ -61,11 +94,17 @@ module outs_req_monitor #(
     logic [7:0] idle_cnt;
     logic       idle_purge;
 
-    assign idle_purge = (idle_cnt == 8'hFF) && (outstanding != 0);
+    assign idle_purge = !fix_i && (idle_cnt == 8'hFF) && (outstanding != 0);
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
         if (!rst_ni) begin
             outstanding <= 0;
+            idle_cnt    <= 0;
+        end else if (fix_i) begin
+            //  Occupation de l'aval, saturee a 0 et a 255, sans purge.
+            automatic logic [9:0] o = {2'b0, outstanding} + {8'h0, fix_inc};
+            o = (o > {8'h0, fix_dec}) ? (o - {8'h0, fix_dec}) : 10'd0;
+            outstanding <= (o > 10'd255) ? 8'hFF : o[7:0];
             idle_cnt    <= 0;
         end else if (blocking_done || idle_purge) begin
             outstanding <= 0;

@@ -221,6 +221,11 @@ fi
 # 15 lectures tenues (mode 5), 31 MSI (mode 6). Aucun verdict attendu.
 [[ "${BELOW:-0}" == "1" ]]   && DEFINES+=("-d" "BELOW")
 
+# OUTSFIX=1 (revision JSA) : CTRL[14], le compteur d'en-vol suit l'occupation
+# reelle de l'aval (handshakes aval) et ne se purge plus. Voir
+# outs_req_flow_monitor.sv et tb_outs_evade.sv.
+[[ "${OUTSFIX:-0}" == "1" ]] && DEFINES+=("-d" "OUTSFIX")
+
 echo "=== xvlog ==="
 xvlog -sv --nolog \
       "${DEFINES[@]+"${DEFINES[@]}"}" \
