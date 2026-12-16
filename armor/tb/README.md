@@ -640,3 +640,30 @@ Non présent dans le bitstream évalué (v19, `bc740f7`) ; non mesuré sur carte
 
 Le contournement ne dépend donc pas de la borne : la borne calibrée de l'article le subit
 aussi dans le bitstream évalué.
+
+#### Attaquant du banc complet : mode 9 d'`accel_wrap` (2026-12-16)
+
+Mode 9 = le mode 5 (lectures, `vary_id`, `ATK_COUNT` par lancement), mais
+`r_ready` reste à 0 tant que le mode vaut 9, entre les lancements aussi. Chaque
+lancement finit sur le timeout de l'accélérateur (2 000 cycles au banc, 65 536
+sur carte), d'où une pause bien supérieure aux 255 cycles de la purge. Repasser
+en mode 0 rend `r_ready`.
+
+L'aval du banc ne gardait qu'une lecture : `DN_AROUT=<n>` lui en fait garder `n`
+(défaut 1, identique au bit près à l'aval historique : `./run_sim.sh 3` inchangé
+sur les quatre configurations, aval historique ou réaliste, avec ou sans
+`OUTSFIX`).
+
+`OEVADE=1 DN_AROUT=128 ./run_sim.sh 3` (avec l'aval réaliste) joue une campagne
+à part : 10 lancements en mode 9, une ligne par lancement, puis la relâche.
+
+| CTRL | borne, `ATK_COUNT` | aval max | `0x40[47:40]` | compteur max | épisodes OUTS |
+|---|---|---|---|---|---|
+| `0x331` | 16, 7 | **70** | 70 | 7 | **0** |
+| `0x4331` | 16, 7 | 16 | 16 | 16 | 4 |
+| `0x331` | 3, 2 | **20** | 20 | 2 | **0** |
+| `0x4331` | 3, 2 | 3 | 3 | 3 | 5 |
+
+L'occupation monte de `ATK_COUNT` par lancement (7, 14, … 70) ; le registre
+d'observation `0x40[47:40]` suit exactement le comptage du banc. La relâche
+vide l'aval en moins de 70 cycles.

@@ -98,6 +98,12 @@ cd armor/tb && ./run_sim.sh 3    # puis la même chose avec l'aval réaliste, av
 
 ### 4.1 Un attaquant qui retient ses réponses d'un lancement à l'autre (`accel_wrap`, mode 9)
 
+**Fait le 2026-12-16** (comme proposé ci-dessous ; `G_DRAIN` sort bien sur timeout, et
+`G_IDLE` accepte le lancement suivant). Banc : `DN_AROUT` ajouté à l'aval de
+`tb_accel_armor.sv` (défaut 1 = historique), campagne `OEVADE=1`. Contournement reproduit
+avec `0x331`, contenu avec `0x4331`, à la borne 16 comme à la borne calibrée 3 ; non-régression
+`run_sim.sh 3` identique. Détail : `armor/tb/README.md`, « mode 9 ».
+
 Aucun mode actuel ne reproduit l'attaque : le mode 5 reprend ses réponses en `G_DRAIN`, et le
 mode 8 est déjà le balayage mémoire. Proposition, à valider au banc :
 

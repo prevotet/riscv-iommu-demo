@@ -225,6 +225,10 @@ fi
 # reelle de l'aval (handshakes aval) et ne se purge plus. Voir
 # outs_req_flow_monitor.sv et tb_outs_evade.sv.
 [[ "${OUTSFIX:-0}" == "1" ]] && DEFINES+=("-d" "OUTSFIX")
+# OEVADE=1 : campagne dediee a l'attaquant qui retient ses reponses (mode 9
+# d'accel_wrap), a la place des pas habituels. Plusargs : OEV_K, ATK_COUNT,
+# MAXOUTS, DN_AROUT (voir oevade_campaign dans tb_accel_armor.sv).
+[[ "${OEVADE:-0}" == "1" ]] && DEFINES+=("-d" "OEVADE")
 
 echo "=== xvlog ==="
 xvlog -sv --nolog \
@@ -260,6 +264,11 @@ run_one() {
     [[ -n "${DN_AWOUT:-}" ]] && args+=("-testplusarg" "DN_AWOUT=$DN_AWOUT")
     # DN_BLAT=<n> : cycles avant qu'un B du soit presente au wrapper (defaut 0).
     [[ -n "${DN_BLAT:-}" ]] && args+=("-testplusarg" "DN_BLAT=$DN_BLAT")
+    # DN_AROUT=<n> : lectures retenues en aval (defaut 1, historique).
+    [[ -n "${DN_AROUT:-}" ]] && args+=("-testplusarg" "DN_AROUT=$DN_AROUT")
+    [[ -n "${OEV_K:-}" ]]     && args+=("-testplusarg" "OEV_K=$OEV_K")
+    [[ -n "${ATK_COUNT:-}" ]] && args+=("-testplusarg" "ATK_COUNT=$ATK_COUNT")
+    [[ -n "${MAXOUTS:-}" ]]   && args+=("-testplusarg" "MAXOUTS=$MAXOUTS")
     # GUARD_MS=<n> : garde-fou global de la simulation, en ms (defaut 2). A
     # relever avec DN_WLAT, sinon la campagne s'arrete avant la fin.
     [[ -n "${GUARD_MS:-}" ]] && args+=("-testplusarg" "GUARD_MS=$GUARD_MS")

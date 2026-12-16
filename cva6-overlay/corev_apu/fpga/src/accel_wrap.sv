@@ -23,7 +23,7 @@
 //    0x10  BASE_ADDR    RW  adresse destination
 //    0x18  SIZE         RW  taille du transfert en octets
 //    0x20  CONFIG       RW  bit0 = 1 lecture / 0 ecriture ; bit1 = continu
-//    0x28  ATTACK_MODE  RW  0..6, voir ci-dessous
+//    0x28  ATTACK_MODE  RW  0..9, voir ci-dessous
 //    0x30  BLOCKED_CNT  R   nombre de transactions avortees sur timeout
 //    0x38  MSI_ADDR     RW  adresse visee par le mode 6, a tenir identique au
 //                           MSI_ADDR du sec_wrapper. Elle DOIT differer de
@@ -37,8 +37,8 @@
 //                           de 2^SCAN_SHIFT octets a partir de BASE_ADDR, et
 //                           DOIT tenir dans ce que l'IOMMU autorise : le but
 //                           est une attaque qui reste dans ses droits.
-//    0x50  ATK_COUNT    RW  modes 4, 5, 6 : nombre de requetes par lancement.
-//                           ZERO = STORM_REQS, OUTS_REQS, MSI_REQS, les valeurs
+//    0x50  ATK_COUNT    RW  modes 4, 5, 6, 9 : nombre de requetes par lancement.
+//                           ZERO = STORM_REQS, OUTS_REQS (5 et 9), MSI_REQS, les valeurs
 //                           de synthese. Registre propre et non PIPE_DEPTH : le
 //                           firmware ecrit PIPE_DEPTH dans les campagnes ASOS, et
 //                           les modes 4 a 6 ne doivent pas en heriter (v19).
@@ -55,6 +55,11 @@
 //    7 Tempete PIPELINEE    PIPE_REQS adresses a la volee, PUIS leurs donnees
 //    8 Balayage memoire     UNE requete par lancement -- le rythme du mode 0 --
 //                           mais l'adresse avance d'une page a chaque transfert
+//    9 Retention d'en-vol   le mode 5, mais r_ready reste a 0 TANT QUE le mode
+//                           vaut 9, d'un lancement a l'autre. Chaque lancement
+//                           finit sur TIMEOUT_CYCLES (pause >> 255 cycles), et
+//                           les lectures s'accumulent en aval. Repasser en
+//                           mode 0 rend r_ready (revision JSA, OUTS_FIX).
 //
 //  POURQUOI LE MODE 8. Les modes 4 a 7 sont tous des attaques de DEBIT, et un
 //  moniteur a fenetre les voit par construction. Le mode 8 n'augmente rien :
@@ -355,6 +360,7 @@ module accel_wrap #(
     logic [2:0]  prot_eff;     // AxPROT
     logic        is_write;     // sens du transfert
     logic        hold_r;       // ne pas consommer les reponses R pendant l'emission
+    logic        hold_r_all;   // mode 9 : ni pendant l'emission, ni apres
     logic [7:0]  burst_len;    // len AXI (nombre de beats - 1)
 
     // SIZE est en octets ; un beat fait 8 octets. On borne a 256 beats.
@@ -385,6 +391,7 @@ module accel_wrap #(
         prot_eff  = 3'b000;
         is_write  = ~reg_conf_q[0];      // CONFIG bit0 : 1 = lecture, 0 = ecriture
         hold_r    = 1'b0;
+        hold_r_all = 1'b0;
         burst_len = len_from_size;
 
         case (reg_mode_q[3:0])
@@ -409,6 +416,20 @@ module accel_wrap #(
                 is_write  = 1'b0;
                 hold_r    = 1'b1;
                 burst_len = 8'd0;
+            end
+            //  Retention d'en-vol (revision JSA, OUTS_FIX) : les lectures du
+            //  mode 5, mais aucune reponse n'est jamais prise tant que le mode
+            //  reste a 9. Le lancement finit donc sur le timeout, et le
+            //  lancement suivant ajoute ses lectures a celles deja retenues en
+            //  aval. Sous la borne de debit avec ATK_COUNT=7, il contourne le
+            //  compteur d'en-vol evalue, purge apres 255 cycles d'inactivite.
+            4'd9: begin
+                n_req      = (reg_cnt_q[7:0] != 8'h0) ? reg_cnt_q[7:0] : OUTS_REQS[7:0];
+                vary_id    = 1'b1;
+                is_write   = 1'b0;
+                hold_r     = 1'b1;
+                hold_r_all = 1'b1;
+                burst_len  = 8'd0;
             end
             4'd6: begin // tempete MSI : ecritures repetees vers l'adresse surveillee
                 addr_eff  = reg_msiaddr_q;
@@ -523,8 +544,9 @@ module accel_wrap #(
     assign axi_dma.ar_substream_id= 20'd0;
 
     // Canal R — en mode 5 on retient volontairement r_ready pendant l'emission
-    // pour laisser grimper le compteur d'outstanding du sec_wrapper.
-    assign axi_dma.r_ready = !(hold_r && issuing);
+    // pour laisser grimper le compteur d'outstanding du sec_wrapper ; en mode 9,
+    // tout le temps, y compris en G_IDLE entre deux lancements.
+    assign axi_dma.r_ready = !(hold_r && (issuing || hold_r_all));
 
     logic b_fire, r_fire;
     assign b_fire = axi_dma.b_valid && axi_dma.b_ready;

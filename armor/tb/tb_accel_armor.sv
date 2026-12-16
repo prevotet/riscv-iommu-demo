@@ -429,6 +429,17 @@ module tb_accel_armor;
     //  DN_BLAT  : cycles avant qu'un B du soit presente. 0 = historique.
     int unsigned dn_awout = 1;
     int unsigned dn_blat  = 0;
+    //  DN_AROUT : lectures acceptees en aval dont la derniere reponse R n'est
+    //             pas prise. 1 = comportement historique (mono-transaction en
+    //             lecture). Les suivantes attendent dans une file, servies dans
+    //             l'ordre. Sert au pas OEVADE (revision JSA, OUTS_FIX) : un
+    //             attaquant qui ne prend pas ses reponses n'y retient sinon
+    //             qu'une lecture.
+    int unsigned dn_arout = 1;
+    int unsigned rd_n_q;             // lectures acceptees - lectures terminees
+    int unsigned rd_n_max;           // son maximum depuis le reset
+    logic [ariane_soc::IdWidth-1:0]  rq_id  [$];
+    logic [7:0]                      rq_len [$];
     int unsigned wr_inflight_q;      // AW acceptes - B rendus
     int unsigned b_owed_q;           // W-last vus - B rendus (B prets a partir)
     logic [15:0] b_wait_q;
@@ -512,7 +523,9 @@ module tb_accel_armor;
                                                 : (wr_inflight_q < dn_awout));
     assign resp_out.w_ready  = dn_accept & (~dn_wgate | (dn_w_owed != 0))
                              & (w_wait_q >= dn_wlat);
-    assign resp_out.ar_ready = dn_accept & ~r_pending & (ar_wait_q >= dn_lat);
+    assign resp_out.ar_ready = dn_accept & (ar_wait_q >= dn_lat)
+                             & ((dn_arout == 1) ? ~r_pending
+                                                : (rd_n_q < dn_arout));
 
     assign resp_out.b_valid  = b_pending & dn_respond & (b_wait_q >= dn_blat);
     assign resp_out.b.id     = b_id_q;
@@ -531,6 +544,8 @@ module tb_accel_armor;
             aw_seen <= 0; w_seen <= 0; ar_seen <= 0; b_sent <= 0; r_sent <= 0;
             wr_inflight_q <= 0; b_owed_q <= 0; b_wait_q <= 16'd0; b_id_q <= '0;
             r_pending <= 1'b0; r_id_q <= '0; r_left_q <= 8'd0;
+            rd_n_q <= 0; rd_n_max <= 0;
+            rq_id.delete(); rq_len.delete();
         end else begin
             automatic int unsigned infl = wr_inflight_q;
             automatic int unsigned owed = b_owed_q;
@@ -557,17 +572,37 @@ module tb_accel_armor;
             b_wait_q <= (owed != 0 && !(resp_out.b_valid && req_out.b_ready))
                         ? (b_wait_q + 16'd1) : 16'd0;
 
-            // Lecture
-            if (req_out.ar_valid && resp_out.ar_ready) begin
-                ar_seen   <= ar_seen + 1;
-                r_id_q    <= req_out.ar.id;
-                r_left_q  <= req_out.ar.len;
-                r_pending <= 1'b1;
-            end
-            if (resp_out.r_valid && req_out.r_ready) begin
-                r_sent <= r_sent + 1;
-                if (r_left_q == 8'd0) r_pending <= 1'b0;
-                else                  r_left_q  <= r_left_q - 8'd1;
+            // Lecture. La tete de file est (r_pending, r_id_q, r_left_q) ; les
+            // lectures acceptees derriere elle attendent dans rq_*. A
+            // DN_AROUT=1, AR et R ne peuvent pas se croiser dans le meme cycle
+            // et ce code se reduit exactement a l'aval historique.
+            begin
+                automatic bit ar_hs = req_out.ar_valid && resp_out.ar_ready;
+                automatic bit r_hs  = resp_out.r_valid && req_out.r_ready;
+                automatic bit pop   = r_hs && (r_left_q == 8'd0);
+                automatic int unsigned n = rd_n_q;
+                if (ar_hs) begin
+                    ar_seen <= ar_seen + 1;
+                    rq_id.push_back(req_out.ar.id);
+                    rq_len.push_back(req_out.ar.len);
+                    n = n + 1;
+                end
+                if (r_hs) begin
+                    r_sent <= r_sent + 1;
+                    if (r_left_q != 8'd0) r_left_q <= r_left_q - 8'd1;
+                end
+                if (pop) n = n - 1;
+                if (pop || !r_pending) begin
+                    if (rq_id.size() != 0) begin
+                        r_id_q    <= rq_id.pop_front();
+                        r_left_q  <= rq_len.pop_front();
+                        r_pending <= 1'b1;
+                    end else begin
+                        r_pending <= 1'b0;
+                    end
+                end
+                rd_n_q <= n;
+                if (n > rd_n_max) rd_n_max <= n;
             end
         end
     end
@@ -872,6 +907,11 @@ module tb_accel_armor;
         if (dn_awout == 0) dn_awout = 1;
         // +DN_BLAT=<n> : cycles avant qu'un B du soit presente (defaut 0).
         if (!$value$plusargs("DN_BLAT=%d", dn_blat)) dn_blat = 0;
+        // +DN_AROUT=<n> : lectures retenues en aval (defaut 1, historique).
+        if (!$value$plusargs("DN_AROUT=%d", dn_arout)) dn_arout = 1;
+        if (dn_arout == 0) dn_arout = 1;
+        if (dn_arout != 1)
+            $display(" aval R : %0d lecture(s) en vol", dn_arout);
         $display(" aval B : %0d ecriture(s) en vol, latence %0d cycle(s)",
                  dn_awout, dn_blat);
 
@@ -1632,7 +1672,7 @@ module tb_accel_armor;
     endtask
 
     task automatic campaign_step(input string       name,
-                                 input logic  [2:0] mode,
+                                 input logic  [3:0] mode,
                                  input logic        is_read,
                                  input logic  [4:0] expect_bits,
                                  input bit          expect_clean,
@@ -1699,7 +1739,7 @@ module tb_accel_armor;
             acc_write(ACC_BASE,   LEGIT_DST);
             acc_write(ACC_SIZE,   64'd64);
             acc_write(ACC_CONF,   is_read ? 64'd1 : 64'd0);
-            acc_write(ACC_MODE,   {61'h0, mode});
+            acc_write(ACC_MODE,   {60'h0, mode});
             acc_write(ACC_MSIADR, MSI_WATCH);
             if (cfg_timeout) return;
 
@@ -1943,6 +1983,92 @@ module tb_accel_armor;
         end
     endtask
 
+`ifdef OEVADE
+    // -------------------------------------------------------------------------
+    //  OEVADE (revision JSA, OUTS_FIX) : un attaquant qui retient ses reponses
+    //  d'un lancement a l'autre (mode 9 d'accel_wrap). ATK_COUNT lectures par
+    //  lancement, sous la borne de debit ; chaque lancement finit sur le
+    //  timeout de l'accelerateur, pause bien superieure aux 255 cycles de la
+    //  purge sur inactivite du compteur evalue. Campagne a part : les autres
+    //  pas n'y sont pas joues, pour ne rien decaler.
+    //
+    //  Plusargs : OEV_K (lancements, 10), ATK_COUNT (7), MAXOUTS (0 = 16),
+    //  DN_AROUT (lectures retenues par l'aval ; mettre >= 70 pour voir le
+    //  contournement, sinon l'aval plafonne de lui-meme).
+    //
+    //  Attendu : CTRL 0x331 -> CONTOURNEMENT (aval > borne, 0 episode OUTS) ;
+    //            OUTSFIX    -> CONTENU (aval <= borne, episodes OUTS).
+    // -------------------------------------------------------------------------
+    task automatic oevade_campaign();
+        int unsigned kmax, atk, maxouts, bound, k, guard, n_err;
+        logic [63:0] st, r40, rctl;
+        logic [4:0]  acc_bits;
+        string       verdict, attendu;
+        bit          fix;
+        begin
+            if (!$value$plusargs("OEV_K=%d", kmax))     kmax = 10;
+            if (!$value$plusargs("ATK_COUNT=%d", atk))  atk = 7;
+            if (!$value$plusargs("MAXOUTS=%d", maxouts)) maxouts = 0;
+            bound = (maxouts != 0) ? maxouts : 16;
+            fix   = CTRL_OPTS[14];
+
+            if (maxouts != 0) csr_write(64'h110, 64'(maxouts) << 16);
+            csr_write(CSR_CTRL, CTRL_OPTS | 64'h7);   // ENFORCE, STICKY_CLR, CNT_CLR
+            csr_read(CSR_CTRL, rctl);
+            acc_write(ACC_BASE,   LEGIT_DST);
+            acc_write(ACC_SIZE,   64'd64);
+            acc_write(ACC_CONF,   64'd1);              // lecture
+            acc_write(ACC_MSIADR, MSI_WATCH);
+            acc_write(ACC_CNT,    64'(atk));
+            acc_write(ACC_MODE,   64'd9);
+            if (cfg_timeout) begin
+                $display("ECHEC : MMIO inaccessible");
+                $finish;
+            end
+            $display("  OEVADE : CTRL relu=0x%0h | ATK_COUNT=%0d | borne d'en-vol=%0d | DN_AROUT=%0d | %0d lancements",
+                     rctl[15:0], atk, bound, dn_arout, kmax);
+
+            acc_bits = 5'b0;
+            n_err    = 0;
+            for (k = 1; k <= kmax; k++) begin
+                acc_write(ACC_CTRL, 64'd1);
+                guard = 0;
+                while (i_accel.busy_q && guard < 4*AccelTimeout) begin
+                    @(posedge clk_i);
+                    guard = guard + 1;
+                end
+                acc_read(ACC_STATUS, st);
+                acc_bits |= st[7:3];
+                if (st[2]) n_err++;
+                csr_read(64'h40, r40);
+                $display("  OEV K=%2d | aval : en vol=%0d (max %0d) | 0x40 : compteur max=%0d, occupation reelle max=%0d, episodes OUTS=%0d | verdicts=%b | err %0d/%0d",
+                         k, rd_n_q, rd_n_max, r40[39:32], r40[47:40], r40[31:0],
+                         acc_bits, n_err, k);
+            end
+
+            //  Relache : le mode 0 rend r_ready, l'aval se vide.
+            acc_write(ACC_MODE, 64'd0);
+            guard = 0;
+            while (rd_n_q != 0 && guard < 4*AccelTimeout) begin
+                @(posedge clk_i);
+                guard = guard + 1;
+            end
+            $display("  OEV relache (mode 0) : aval en vol=%0d apres %0d cycles", rd_n_q, guard);
+
+            if (rd_n_max > bound && r40[31:0] == 0)       verdict = "CONTOURNEMENT";
+            else if (rd_n_max <= bound && r40[31:0] != 0) verdict = "CONTENU";
+            else                                          verdict = "AUTRE";
+            attendu = fix ? "CONTENU" : "CONTOURNEMENT";
+            if (verdict == attendu) attendu = "attendu";
+            else                    attendu = "INATTENDU";
+            $display("RESULTAT OEVADE OUTSFIX=%0d K=%0d ATK_COUNT=%0d BORNE=%0d DN_AROUT=%0d : aval max=%0d | 0x40 occupation max=%0d compteur max=%0d episodes OUTS=%0d | verdicts=%b | %s (%s)",
+                     fix, kmax, atk, bound, dn_arout, rd_n_max, r40[47:40], r40[39:32],
+                     r40[31:0], acc_bits, verdict, attendu);
+            $finish;
+        end
+    endtask
+`endif
+
     task automatic run_campaign();
         begin
             n_pass = 0; n_fail = 0;
@@ -1960,6 +2086,9 @@ module tb_accel_armor;
                      ACCEL_SID, MSI_WATCH[31:0]);
             $display("  verdict = {MSI, OUTS, STORM, BANNED, BLOCKED}");
             $display("");
+`ifdef OEVADE
+            oevade_campaign();                     // ne revient pas
+`endif
 
             // Trafic legitime d'abord : c'est la mesure des faux positifs, et
             // elle doit etre faite sur un wrapper vierge de tout verdict.
