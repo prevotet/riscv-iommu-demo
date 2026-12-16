@@ -5,6 +5,39 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-16 (nuit) — **Borne calibrée 3 : OUTS_FIX protège le co-locataire, résultat net**
+>
+> **Suite de l'entrée précédente, même carte v21, même branche.** Campagnes B/C du plan §5.2 à
+> la borne calibrée : `-DARMOR_MAXOUTS=3 -DOEV_CNT=2`. OEV0m3 (0x331) ×6 et OEV1m3 (0x4331) ×6,
+> toutes `end=1`, `cfg=0x00030000` (borne 3 relue), SC01–04 50/50, FP=0, L3p50 163/165 —
+> non-régression. `results/bench_2026-12-16_172311`…`_172409` et `_172423`…`_172522`.
+>
+> **Avec une borne de 3, l'occupation d'une salve franchit la borne, et là OUTS_FIX se voit.**
+> Chiffres identiques sur les 6 campagnes de chaque lot, à `hold=720896` (fenêtre pleine) :
+>
+> | | occupation réelle `dnoccmax` | compteur évalué `outsmax` | LHA victime `lha_n` | timeouts LHA |
+> |---|---|---|---|---|
+> | **0x331** (sans fix) | **6** (= 2× la borne) | 2 (aveugle) | **16** | 10 |
+> | **0x4331** (OUTS_FIX) | **2** (contenu) | 2 | **~149 250** | 2 |
+>
+> - **Sans le correctif** : l'occupation réelle de l'aval monte à 6, DEUX FOIS la borne, pendant
+>   que le compteur évalué reste à 2 (< 3) — il ne voit rien, n'applique pas la borne, et le
+>   **LHA co-locataire est étranglé** : 16 transactions, 10 timeouts sur la fenêtre. C'est le
+>   contournement du moniteur d'en-vol, reproduit sur carte à la borne 3.
+> - **Avec OUTS_FIX** : le moniteur suit l'occupation réelle, tient l'attaquant à 2 (≤ borne), le
+>   canal R reste libre et **le LHA tourne à plein : ~149 250 transactions** (×9 000). `recov_ok=1`
+>   partout, `ep_o=0`, `outsmax=2`.
+> - Aux fenêtres plus petites, `dnoccmax` vaut 2, 4 ou 6 selon la fenêtre (distribution 24/12/72
+>   sur les lignes du lot 0x331) ; sans fix les épisodes OUTS sont intermittents (0 à 4) car le
+>   compteur évalué purge ; avec fix le LHA n'est jamais étranglé.
+>
+> **Bilan du test carte (cœur du plan §5.2 : A, B, C + borne calibrée, FAIT).** Le mode 9 est un
+> DoS du SoC par starvation du canal R. À bornes larges (16), l'attaquant unique s'auto-affame et
+> l'occupation ne dépasse pas la borne : OUTS_FIX n'a rien à attraper. **À la borne calibrée (3),
+> l'occupation d'une salve dépasse la borne, le compteur évalué reste aveugle et le co-locataire
+> est étranglé ; OUTS_FIX contient l'occupation et protège la victime.** Le gel permanent du v20
+> est corrigé par OEV_HOLD dans tous les cas (`recov_ok=1`). **Rien dans `article_jsa`**
+> (décision du 15/12). D et E du plan non faits (facultatifs, accord d'équipe).
 > ### 2026-12-16 (soir) — **v21 OEV_HOLD : le gel est corrigé, et le « contournement » n'en est pas un sur cette puce**
 >
 > **REPRENDRE ICI, branche `outs-fix`.** Bitstream **v21** (`3fe8486`, provenance `b8815f3`,
