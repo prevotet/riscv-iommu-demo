@@ -5,6 +5,51 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-16 (soir) — **v21 OEV_HOLD : le gel est corrigé, et le « contournement » n'en est pas un sur cette puce**
+>
+> **REPRENDRE ICI, branche `outs-fix`.** Bitstream **v21** (`3fe8486`, provenance `b8815f3`,
+> empreinte RTL `f1e5589a…`) = v20 + rétention **bornée** du mode 9 par le registre `0x60`
+> OEV_HOLD de l'accélérateur (passé ce délai en cycles, `r_ready` remonte, l'aval se vide, le
+> cœur repart ; 0 = `OEV_HOLD_CYCLES`, défaut 16 384). WNS +0,177 ns, WHS +0,034, 109 947 LUT /
+> 74 857 FF ; wrappers w2 2 968/2 116, w1 2 940/2 116. Le coût est dans l'accélérateur, pas dans
+> les wrappers ARMOR (quasi inchangés). Sur carte le 16/12 à ~17 h 10, poussé.
+>
+> **Pourquoi ce correctif.** Le v20 l'avait montré le matin : le mode 9 (rétention de `r_ready`
+> sans fin) gelait tout le SoC — le canal R partagé jusqu'à la DDR bloquait, le cœur ne recevait
+> plus ses lectures, et ni OUTS_FIX ni rien n'y changeait (`wrapper` recopie le `r_ready` du
+> maître vers l'aval, `armor/SRC/request_manager.sv`). Le v21 borne la rétention. Firmware
+> `run_oevade` (`-DBENCH_OUTS_EVADE`) réécrit en **balayage d'`OEV_HOLD`** ∈ {0, 2, 3, 5, 8, 11} ×
+> 65 536 cycles, K=10 lancements, avec sonde `0x60` (saute sur un v20) et sonde de récupération
+> post-relâche (`recov_ok`).
+>
+> **Campagnes A faites : OEV0 (0x331) ×6 et OEV1 (0x4331) ×6**, toutes `end=1`, SC01–04 50/50,
+> FP=0 — **non-régression** (`results/bench_2026-12-16_171816`…`_171911` et `_171958`…`_172055`).
+> Lignes `# OEVADE` :
+>
+> 1. **Le gel est corrigé.** `recov_ok=1` sur TOUTES les lignes, jusqu'à `hold=720896` (≈14,4 ms).
+>    Les deux lots vont au bout du bench. La rétention bornée relâche toujours.
+> 2. **Le contournement furtif n'est pas réalisable sur cette puce — auto-starvation.**
+>    `dnoccmax` (occupation réelle max de l'aval) reste à 7 (hold=0) puis **plafonne à 9**, jamais
+>    au-delà, quelle que soit la fenêtre et avec ou sans OUTS_FIX. L'attaquant EST le cœur : dès
+>    qu'il retient, il gèle, donc il ne peut pas enchaîner les lancements et l'occupation ne
+>    dépasse jamais une salve. `outsmax` ≤ 9 < borne 16, `ep_o=0` partout : **le compteur d'en-vol
+>    n'est jamais trompé, faute de quoi que ce soit au-dessus de la borne à manquer.** OUTS_FIX
+>    (0x4331) est donc **indiscernable** de 0x331 ici.
+> 3. **Le vrai effet du mode 9 est un DoS, borné et réversible.** Quand la fenêtre grandit : les
+>    lectures de l'attaquant expirent (verdicts D 10→0, E 0→10, `txmax=65535` : il se DoSe
+>    lui-même) et le **LHA co-locataire est étranglé** pendant la fenêtre (`lha_to` 0→10,
+>    `lha_n` 235→16, coût `cytx` 112→6794 cycles). Tout revient après la relâche.
+>
+> **Conclusion.** Le résultat n'est pas « contournement furtif du moniteur d'en-vol », mais :
+> le mode 9 est un **déni de service du SoC par starvation du canal R**, qu'ARMOR ne signale par
+> aucun verdict, et que le v21 rend **borné et récupérable** par `OEV_HOLD`. Le contournement
+> furtif (occupation ≫ borne sans verdict) exige un maître qui **continue d'émettre tout en
+> retenant** — ce qu'un maître unique qui gèle en retenant ne peut pas faire. En simulation il
+> apparaissait parce que le maître du banc n'est pas affamé par `r_ready=0` ; c'est un artéfact
+> de banc. **Décision du 15/12 inchangée : rien dans `article_jsa`.** Suite possible (accord
+> d'équipe) : si l'on veut exhiber le contournement, il faudrait deux maîtres distincts (l'un
+> retient, l'autre émet) ou un mode qui produise seul le motif salve/silence > 255 cycles.
+
 > ### 2026-12-16 — **OUTS_FIX sur carte : v20 sans régression, mais le mode 9 gèle tout le SoC**
 >
 > **REPRENDRE ICI, branche `outs-fix`.** Bitstream **v20** (`7319d9d`, provenance `bbc885e`) =
