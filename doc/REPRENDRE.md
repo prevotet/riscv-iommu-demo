@@ -5,6 +5,34 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-16 — **OUTS_FIX sur carte : v20 sans régression, mais le mode 9 gèle tout le SoC**
+>
+> **REPRENDRE ICI, branche `outs-fix`.** Bitstream **v20** (`7319d9d`, provenance `bbc885e`) =
+> v19 + AW_COMMIT + OUTS_FIX (`CTRL[14]`) + `0x40[47:40]` + mode 9 d'`accel_wrap`. WNS +0,177 ns,
+> WHS +0,054 ns, 109 747 LUT / 74 660 FF ; wrappers w2 2 970 / 2 116, w1 2 936 / 2 116 (v19 :
+> 2 892 / 2 098 et 2 859 / 2 096). Sur carte le 16/12 à 16 h 05.
+>
+> **A, REF20 ×6 (`BASE_FLAGS`, 0x331) : pas de régression.** `results/bench_2026-12-16_161039` à
+> `_161132` : v12, end=1, SC01–04 50/50, FP=0, L3p50=65685, outs 0–2 — identique aux CFGB et
+> REF60 du v19 avec les mêmes drapeaux. (`cfg=none` normal : aucune borne réglée.)
+>
+> **Sentinelle OEV1chk (0x4331) et B, OEV0chk (0x331) : gel du SoC au premier lancement du
+> mode 9.** `_160623` et `_161157`. La sonde passe (CTRL[14] relit 1, « OUTSFIX=1 »), la ligne
+> K=0 sort (fond LHA seul : 38,22 cy/tx, min 34, 0 timeout), puis plus rien à K=1. Le cœur ne
+> s'arrête plus par JTAG (`dmstatus` 0x30c82, « running », examine échoue) : il attend une
+> lecture mémoire. Même chose avec et sans OUTS_FIX : **le correctif n'est pas en cause**.
+> Cause probable : le wrapper recopie le `r_ready` du maître vers l'aval
+> (`armor/SRC/request_manager.sv:152-158`) ; l'attaquant qui retient R bloque le canal R partagé
+> IOMMU → crossbar → DDR, et le cœur ne reçoit plus ses lectures. Le banc ne le montrait pas :
+> son aval sert chaque requête à part. Sur cette carte, **la rétention de R est un déni de
+> service de tout le SoC, sans verdict ARMOR**, avant même que la borne d'en-vol joue. Les
+> séries B et C du plan (§5.2) ne mesurent donc rien en l'état. Un gel impose de reprogrammer
+> (le reset par JTAG échoue à l'examen du cœur).
+>
+> **Suite décidée (piste 1) : attaque bornée.** Retenir R un temps limité puis relâcher avant le
+> gel, pour mesurer l'occupation de l'aval et l'effet d'OUTS_FIX sans figer le SoC. Rien de
+> tout cela ne touche `article_jsa`.
+
 > ### 2026-12-15 — **OUTS_FIX : faille du moniteur d'en-vol, correction en simulation, test carte à faire**
 >
 > **REPRENDRE ICI, branche `outs-fix`.** Tout est dans **`doc/PLAN_OUTS_FIX.md`** : la faille
