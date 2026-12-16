@@ -163,6 +163,17 @@ wrapper.
 
 ### 4.3 Coût de la correction
 
+**Fait le 2026-12-16** (`armor/ooc/run_ooc.sh`, rapports `*_abl_outsfix.rpt` et
+`*_outsfix_full.rpt` ; ceux de référence ne sont pas écrasés) :
+
+| Synthèse OOC | `revision` LUT / FF / WNS | `outs-fix` LUT / FF / WNS | écart |
+|---|---|---|---|
+| sans instrumentation (`noobs`, chiffres de l'article) | 1 637 / 1 151 / 14,542 ns | 1 678 / 1 154 / 14,531 ns | +41 LUT, +3 FF |
+| avec instrumentation | 3 443 / 2 514 / 14,279 ns | 3 472 / 2 533 / 14,242 ns | +29 LUT, +19 FF |
+
+Dans `outs_req_monitor` seul (sans instrumentation) : 41 → 68 LUT, 22 FF dans les deux cas.
+Les FF en plus de la version instrumentée viennent surtout du registre `0x40[47:40]`.
+
 `armor/ooc/run_ooc.sh` sur `outs-fix` contre `revision` : LUT et FF du wrapper hors contexte
 (article : 1 637 LUT / 1 151 FF). Attendu : quelques dizaines de LUT et une poignée de FF
 (compteur d'occupation, registre d'observation).
