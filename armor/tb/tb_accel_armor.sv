@@ -65,6 +65,7 @@ module tb_accel_armor;
     //  0x40 PIPE_DEPTH : adresses en vol du mode 7, 0 = valeur de synthese (v16).
     localparam logic [63:0] ACC_PIPE   = 64'h40;
     localparam logic [63:0] ACC_CNT    = 64'h50;   // v19 : ATK_COUNT
+    localparam logic [63:0] ACC_HOLD   = 64'h60;   // mode 9 : fenetre de retention bornee
 
     // Carte des registres CSR du wrapper
     localparam logic [63:0] CSR_ID_CFG = 64'h00;
@@ -2000,7 +2001,7 @@ module tb_accel_armor;
     //            OUTSFIX    -> CONTENU (aval <= borne, episodes OUTS).
     // -------------------------------------------------------------------------
     task automatic oevade_campaign();
-        int unsigned kmax, atk, maxouts, bound, k, guard, n_err;
+        int unsigned kmax, atk, maxouts, bound, k, guard, n_err, hold;
         logic [63:0] st, r40, rctl;
         logic [4:0]  acc_bits;
         string       verdict, attendu;
@@ -2009,6 +2010,11 @@ module tb_accel_armor;
             if (!$value$plusargs("OEV_K=%d", kmax))     kmax = 10;
             if (!$value$plusargs("ATK_COUNT=%d", atk))  atk = 7;
             if (!$value$plusargs("MAXOUTS=%d", maxouts)) maxouts = 0;
+            //  OEV_HOLD : fenetre de retention bornee (mode 9), en cycles. 0 =
+            //  valeur de synthese du DUT (OEV_HOLD_CYCLES). En la mettant sous
+            //  AccelTimeout on voit la relache automatique a l'oeuvre : l'aval
+            //  se vide en cours de campagne, sans attendre le mode 0.
+            if (!$value$plusargs("OEV_HOLD=%d", hold)) hold = 0;
             bound = (maxouts != 0) ? maxouts : 16;
             fix   = CTRL_OPTS[14];
 
@@ -2020,13 +2026,14 @@ module tb_accel_armor;
             acc_write(ACC_CONF,   64'd1);              // lecture
             acc_write(ACC_MSIADR, MSI_WATCH);
             acc_write(ACC_CNT,    64'(atk));
+            acc_write(ACC_HOLD,   64'(hold));
             acc_write(ACC_MODE,   64'd9);
             if (cfg_timeout) begin
                 $display("ECHEC : MMIO inaccessible");
                 $finish;
             end
-            $display("  OEVADE : CTRL relu=0x%0h | ATK_COUNT=%0d | borne d'en-vol=%0d | DN_AROUT=%0d | %0d lancements",
-                     rctl[15:0], atk, bound, dn_arout, kmax);
+            $display("  OEVADE : CTRL relu=0x%0h | ATK_COUNT=%0d | borne d'en-vol=%0d | OEV_HOLD=%0d | DN_AROUT=%0d | %0d lancements",
+                     rctl[15:0], atk, bound, hold, dn_arout, kmax);
 
             acc_bits = 5'b0;
             n_err    = 0;

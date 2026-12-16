@@ -2059,27 +2059,38 @@ static void run_below(void) {
  * plus de lectures que la borne, sans verdict ? Et la correction CTRL[14]
  * (-DARMOR_OUTSFIX=1) l'arrete-t-elle ?
  *
- * EXIGE LE v20 : mode 9 de l'accelerateur (r_ready tenu a 0 tant que le mode
- * vaut 9, entre les lancements aussi) et 0x40[47:40] du wrapper (occupation
- * reelle max de l'aval). Chaque lancement finit sur le timeout de
- * l'accelerateur (65 536 cycles) : c'est la pause, sans rien ajouter. Sur un
- * v19 le mode 9 degenere en trafic normal et 0x40[47:40] lit 0 : la sonde
- * ci-dessous le dit et le scenario est saute.
+ * EXIGE LE v20+ : mode 9 de l'accelerateur et 0x40[47:40] du wrapper
+ * (occupation reelle max de l'aval). Chaque lancement finit sur le timeout de
+ * l'accelerateur (65 536 cycles). Sur un v19 le mode 9 degenere en trafic
+ * normal et 0x40[47:40] lit 0 : la sonde ci-dessous le dit et le scenario est
+ * saute.
  *
- * LIGNES. Pour K = 0, 1, 2, 3, 5, 10 lancements successifs en mode 9 (K = 0 :
- * le LHA seul pendant 10 x 65 536 cycles, la reference de la meme session),
- * fond LHA relance proprement (comme -DBENCH_LHA_FRESH), CNT_CLR, puis
- * relache (mode 0). Releve : verdicts, 0x40 du MHA (episodes, compteur max,
- * occupation reelle max), cout du LHA sur w1 (cy/tx, min, max) et ses
- * timeouts (BLOCKED_CNT de l'accelerateur, delta). OEV_ROUNDS tours.
+ * GEL CORRIGE (test carte du 2026-12-16). Une retention SANS FIN bloque le
+ * canal R partage jusqu'a la DDR et gele tout le SoC : le coeur ne recoit plus
+ * ses lectures. Le v21 borne la retention par le registre 0x60 OEV_HOLD de
+ * l'accelerateur -- passe ce delai r_ready remonte, l'aval se vide, le coeur
+ * repart. EXIGE donc le v21 : sur un v20, 0x60 relit 0 et l'attaque gele encore
+ * (la sonde ci-dessous le verifie par ecriture/relecture de 0x60).
+ *
+ * BALAYAGE. On balaie OEV_HOLD du court au long (oev_hold_mul x OEV_LAUNCH_CYC)
+ * a K = OEV_K lancements fixes. Une fenetre courte vide chaque lancement avant
+ * le suivant : l'occupation plafonne et l'attaque est neutralisee par la borne
+ * elle-meme. Assez longue pour couvrir les K lancements : l'occupation
+ * s'accumule (contournement), figee dans 0x40[47:40], puis relache. Pour
+ * chaque valeur, APRES la relache, une sonde de recuperation (une lecture
+ * legitime mode 0) prouve que le SoC a repris -- la mesure DECISIVE est la plus
+ * grande fenetre que la carte encaisse, et si le contournement y est reproduit
+ * (0x331) puis contenu par OUTS_FIX (0x4331). On va du court au long et chaque
+ * ligne s'imprime avant la fenetre plus risquee suivante.
+ *
+ * LIGNES. Une ligne par (tour, fenetre) : verdicts, 0x40 du MHA (episodes,
+ * compteur max, occupation reelle max), cout du LHA sur w1 (cy/tx, min, max),
+ * BLOCKED_CNT, et recov= (cycles de la lecture legitime post-relache ; grand ou
+ * nul = pas repris). Fond LHA relance proprement a chaque ligne. OEV_ROUNDS
+ * tours. hold=0 ecrit 0 dans 0x60 : regime neutralise par le defaut materiel.
  *
  * LECTURE (CONFIG bit0 = 1) obligatoire : G_IDLE choisit G_AW ou G_AR sur
  * CONFIG, pas sur le mode ; en ecriture le premier acces serait un AW.
- *
- * ATTENTION. La capacite de l'aval (IOMMU, crossbar) en lectures retenues est
- * inconnue. Si l'occupation plafonne sous 16 avec CTRL 0x331, le contournement
- * n'a pas d'effet sur cette carte : le noter tel quel. Si la carte gele, la
- * derniere ligne # OEVADE nomme le K atteint.
  * ------------------------------------------------------------------------ */
 #ifndef OEV_CNT
 #define OEV_CNT     7          /* ATK_COUNT : sous la borne de debit (8) */
@@ -2090,6 +2101,20 @@ static void run_below(void) {
 #ifndef OEV_RELAX
 #define OEV_RELAX   200000     /* cycles apres la relache, l'aval se vide */
 #endif
+#ifndef OEV_K
+#define OEV_K       10         /* lancements mode 9 par fenetre */
+#endif
+#ifndef OEV_LAUNCH_CYC
+#define OEV_LAUNCH_CYC  65536ULL  /* TIMEOUT_CYCLES de l'accel sur carte : un
+                                   * lancement tenu dure a peu pres ce temps */
+#endif
+/* Fenetres de retention balayees, en multiples de OEV_LAUNCH_CYC. 0 = defaut
+ * materiel (0x60 ecrit a 0 -> OEV_HOLD_CYCLES ~ 16384, bien sous un lancement :
+ * regime neutralise). Puis des fenetres couvrant 2, 3, 5, 8 puis ~11 lancements
+ * (au-dela de OEV_K=10 : couvre toute l'attaque). Du court au long. */
+static const uint64_t oev_hold_mul[] = { 0, 2, 3, 5, 8, 11 };
+#define MHA_OEV_HOLD_OFF  (0x60ULL)   /* v21 : fenetre de retention bornee (mode 9) */
+static volatile uint64_t *mha_oev_hold = (volatile uint64_t *)(MHA_BASE_ADDR + MHA_OEV_HOLD_OFF);
 #define LHA_BLKCNT_OFF  (0x30ULL)
 static volatile uint64_t *lha_blkcnt = (volatile uint64_t *)(LHA_BASE_ADDR + LHA_BLKCNT_OFF);
 
@@ -2101,8 +2126,7 @@ static int oev_vidx(char c) {
 }
 
 static void run_oevade(void) {
-    static const int oev_k[] = { 0, 1, 2, 3, 5, 10 };
-    const int nk = (int)(sizeof(oev_k) / sizeof(oev_k[0]));
+    const int nh = (int)(sizeof(oev_hold_mul) / sizeof(oev_hold_mul[0]));
     volatile uint64_t *w1 = (volatile uint64_t *)WRAP1_BASE_ADDR;
     volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
     const uint64_t pulses = WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
@@ -2111,9 +2135,9 @@ static void run_oevade(void) {
     unsigned bound = (unsigned)((cfgp_ref >> 16) & 0xFF);
     if (bound == 0) bound = 16;
 
-    printf("\r\n###### OUTS_EVADE : %d tours x %d valeurs de K, ATK_COUNT=%d, "
-           "CTRL=0x%lx, borne d'en-vol=%u ######\r\n", OEV_ROUNDS, nk, OEV_CNT,
-           (unsigned long)ctrl_ref, bound);
+    printf("\r\n###### OUTS_EVADE : %d tours x %d fenetres, K=%d, ATK_COUNT=%d, "
+           "CTRL=0x%lx, borne d'en-vol=%u ######\r\n", OEV_ROUNDS, nh, OEV_K,
+           OEV_CNT, (unsigned long)ctrl_ref, bound);
 
     /* Sonde de capacite : CTRL[14] doit se relire. Ecrit puis restaure sur w2
      * seul, hors de toute mesure. Le bit absent dit un bitstream anterieur au
@@ -2128,6 +2152,19 @@ static void run_oevade(void) {
                "OUTS_EVADE saute\r\n");
         return;
     }
+    /* Sonde du v21 : 0x60 OEV_HOLD doit se relire. Sans elle la retention n'est
+     * pas bornee et l'attaque gele le SoC -- on NE LANCE PAS. */
+    *mha_oev_hold = OEV_LAUNCH_CYC;
+    fence();
+    uint64_t hprobe = *mha_oev_hold;
+    *mha_oev_hold = 0;
+    fence();
+    if (hprobe != OEV_LAUNCH_CYC) {
+        printf("# ATTENTION : 0x60 OEV_HOLD relit %lu -- bitstream anterieur au "
+               "v21, retention non bornee, OUTS_EVADE saute (risque de gel)\r\n",
+               (unsigned long)hprobe);
+        return;
+    }
     *mha_atk_count = OEV_CNT;
     fence();
     if (*mha_atk_count != OEV_CNT) {
@@ -2138,8 +2175,8 @@ static void run_oevade(void) {
     }
 
     for (int r = 0; r < OEV_ROUNDS; r++) {
-        for (int i = 0; i < nk; i++) {
-            const int K = oev_k[i];
+        for (int i = 0; i < nh; i++) {
+            const uint64_t hold = oev_hold_mul[i] * OEV_LAUNCH_CYC;
             uint64_t vv[8] = {0};
 
             lha_bg_stop();
@@ -2147,19 +2184,16 @@ static void run_oevade(void) {
             wait_cycles(1000);
             lha_bg_start();
             *mha_atk_count = OEV_CNT;
+            *mha_oev_hold  = hold;      /* 0 = defaut materiel (regime neutralise) */
             fence();
             armor_wrap_clear();
             uint64_t blk0 = *lha_blkcnt;
 
             uint64_t t0 = read_counter();
-            if (K == 0) {
-                wait_cycles(10ULL * 65536ULL);
-            } else {
-                for (int j = 0; j < K; j++) {
-                    uint64_t ld = 0, lt = 0;
-                    uint64_t st = fire_one('M', 9, LEGIT_DST, 1 /* lecture */, &ld, &lt);
-                    vv[oev_vidx(classify(st))]++;
-                }
+            for (int j = 0; j < OEV_K; j++) {
+                uint64_t ld = 0, lt = 0;
+                uint64_t st = fire_one('M', 9, LEGIT_DST, 1 /* lecture */, &ld, &lt);
+                vv[oev_vidx(classify(st))]++;
             }
             uint64_t cyc = read_counter() - t0;
 
@@ -2172,15 +2206,25 @@ static void run_oevade(void) {
             uint32_t n1  = (uint32_t)ln;
             uint64_t x100 = n1 ? (100 * ltx) / n1 : 0;
 
-            /* Relache : le mode 0 rend r_ready ; l'aval se vide. */
+            /* Relache : le mode 0 rend r_ready sans borne ; l'aval se vide. */
             *mha_mode = 0;
             fence();
             wait_cycles(OEV_RELAX);
 
-            printf("# OEVADE,%d,K=%d,cnt=%d,D=%lu,S=%lu,O=%lu,M=%lu,B=%lu,b=%lu,E=%lu,U=%lu,"
+            /* Sonde de recuperation : une lecture legitime (mode 0) doit passer
+             * vite. Si le SoC n'avait pas repris, on ne serait meme pas ici ;
+             * recov donne en plus la latence de cette lecture (grand = peine a
+             * repartir, DONE absent = anomalie). */
+            uint64_t rdet = 0, rtx = 0;
+            uint64_t rst = fire_one('M', 0, LEGIT_DST, 1 /* lecture */, &rdet, &rtx);
+            int recov_ok = (rst & ST_DONE) && !(rst & ST_ERROR);
+            *mha_mode = 0;
+            fence();
+
+            printf("# OEVADE,%d,hold=%lu,K=%d,cnt=%d,D=%lu,S=%lu,O=%lu,M=%lu,B=%lu,b=%lu,E=%lu,U=%lu,"
                    "ep_o=%lu,outsmax=%lu,dnoccmax=%lu,lha_n=%lu,cytx=%lu.%02lu,"
-                   "txmin=%lu,txmax=%lu,lha_to=%lu,cyc=%lu\r\n",
-                   r, K, OEV_CNT,
+                   "txmin=%lu,txmax=%lu,lha_to=%lu,cyc=%lu,recov=%lu,recov_ok=%d\r\n",
+                   r, (unsigned long)hold, OEV_K, OEV_CNT,
                    (unsigned long)vv[0], (unsigned long)vv[1], (unsigned long)vv[2],
                    (unsigned long)vv[3], (unsigned long)vv[4], (unsigned long)vv[5],
                    (unsigned long)vv[6], (unsigned long)vv[7],
@@ -2191,12 +2235,14 @@ static void run_oevade(void) {
                    (unsigned long)(x100 % 100),
                    (unsigned long)((lmm >> 32) & 0xFFFF),
                    (unsigned long)((lmm >> 48) & 0xFFFF),
-                   (unsigned long)blk, (unsigned long)cyc);
+                   (unsigned long)blk, (unsigned long)cyc,
+                   (unsigned long)rtx, recov_ok);
         }
     }
 
     /* Retour a la configuration de la campagne avant tout autre scenario. */
     *mha_atk_count = 0;
+    *mha_oev_hold  = 0;
     *mha_mode = 0;
     w1[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;  w2[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;
     w1[WRAP_CTRL_OFF / 8] = ctrl_ref;        w2[WRAP_CTRL_OFF / 8] = ctrl_ref;

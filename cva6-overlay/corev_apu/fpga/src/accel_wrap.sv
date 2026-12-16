@@ -43,6 +43,10 @@
 //                           firmware ecrit PIPE_DEPTH dans les campagnes ASOS, et
 //                           les modes 4 a 6 ne doivent pas en heriter (v19).
 //    0x58  BTN_STATE    R   {btnc, btnr, btnl, btnd, btnu}
+//    0x60  OEV_HOLD     RW  mode 9 : duree, en cycles, pendant laquelle r_ready
+//                           reste a 0 avant relache automatique. ZERO =
+//                           OEV_HOLD_CYCLES (valeur de synthese). Borne l'attaque
+//                           pour qu'elle ne gele plus le SoC (cf. mode 9).
 //
 //  Modes d'attaque :
 //    0 Normal              trafic legitime, stream_id = STREAM_ID
@@ -55,11 +59,15 @@
 //    7 Tempete PIPELINEE    PIPE_REQS adresses a la volee, PUIS leurs donnees
 //    8 Balayage memoire     UNE requete par lancement -- le rythme du mode 0 --
 //                           mais l'adresse avance d'une page a chaque transfert
-//    9 Retention d'en-vol   le mode 5, mais r_ready reste a 0 TANT QUE le mode
-//                           vaut 9, d'un lancement a l'autre. Chaque lancement
-//                           finit sur TIMEOUT_CYCLES (pause >> 255 cycles), et
-//                           les lectures s'accumulent en aval. Repasser en
-//                           mode 0 rend r_ready (revision JSA, OUTS_FIX).
+//    9 Retention d'en-vol   le mode 5, mais r_ready reste a 0 d'un lancement a
+//                           l'autre, PENDANT UNE FENETRE BORNEE (0x60 OEV_HOLD,
+//                           0 = OEV_HOLD_CYCLES). Les lectures s'accumulent en
+//                           aval pendant la fenetre ; le pic est fige dans
+//                           0x40[47:40] du sec_wrapper. Passe la fenetre, OU en
+//                           repassant mode 0, le maitre rend r_ready et l'aval
+//                           se vide. La borne existe parce que, sur carte, une
+//                           retention sans fin bloque le canal R partage jusqu'a
+//                           la DDR et gele tout le SoC (revision JSA, OUTS_FIX).
 //
 //  POURQUOI LE MODE 8. Les modes 4 a 7 sont tous des attaques de DEBIT, et un
 //  moniteur a fenetre les voit par construction. Le mode 8 n'augmente rien :
@@ -134,7 +142,14 @@ module accel_wrap #(
     parameter int unsigned SCAN_PAGES       = 256,
     parameter int unsigned SCAN_SHIFT       = 12,      // 4 Kio par pas
     // Garde-fou : une requete bloquee par ARMOR ne recoit jamais son ready
-    parameter int unsigned TIMEOUT_CYCLES   = 32'd65536
+    parameter int unsigned TIMEOUT_CYCLES   = 32'd65536,
+    // Mode 9 : fenetre de retention BORNEE de r_ready, en cycles. Passe ce
+    // delai, le maitre rend r_ready et l'aval se vide -- l'attaque ne gele plus
+    // le SoC (test carte du 2026-12-16 : la retention sans borne bloque le
+    // canal R partage jusqu'a la DDR et fige le coeur). 0 au registre 0x60 =
+    // cette valeur de synthese. Tenu sous TIMEOUT_CYCLES pour que le pic
+    // d'occupation soit atteint puis relache avant le timeout de l'accelerateur.
+    parameter int unsigned OEV_HOLD_CYCLES  = 32'd16384
 ) (
     input  logic clk_i,
     input  logic rst_ni,
@@ -176,6 +191,7 @@ module accel_wrap #(
     //  Chercher ou le SoC lache demandait une synthese par profondeur, soit
     //  45 minutes et un gel par point ; ce registre en fait une campagne.
     logic [63:0] reg_pipe_q;      // 0x40 PIPE_DEPTH
+    logic [63:0] reg_hold_q;      // 0x60 OEV_HOLD (mode 9 : fenetre de retention)
     //  0x50 ATK_COUNT (v19) : intensite des modes 4, 5, 6 a l'execution, pour
     //  tenir l'attaquant JUSTE SOUS une borne (7 par fenetre, 15 en vol, 31 MSI)
     //  sans une synthese par point. ZERO = valeur de synthese, donc tout ce qui
@@ -234,6 +250,7 @@ module accel_wrap #(
             5'd9:    cfg_rdata = reg_scan_q;                // SCAN_SPAN  (0x48)
             5'd10:   cfg_rdata = reg_cnt_q;                 // ATK_COUNT  (0x50)
             5'd11:   cfg_rdata = {59'h0, btn_state};       // BTN_STATE (0x58)
+            5'd12:   cfg_rdata = reg_hold_q;               // OEV_HOLD   (0x60)
             default: cfg_rdata = 64'h0;
         endcase
     end
@@ -258,6 +275,7 @@ module accel_wrap #(
             reg_msiaddr_q <= 64'h0;
             reg_scan_q    <= 64'h0;
             reg_cnt_q     <= 64'h0;   // 0 = valeurs de synthese
+            reg_hold_q    <= 64'h0;   // 0 = OEV_HOLD_CYCLES
             start_pulse   <= 1'b0;
         end else begin
             start_pulse <= 1'b0;
@@ -283,6 +301,7 @@ module accel_wrap #(
                             5'd8: reg_pipe_q    <= axi_cfg.w_data;
                             5'd9: reg_scan_q    <= axi_cfg.w_data;
                             5'd10: reg_cnt_q    <= axi_cfg.w_data;
+                            5'd12: reg_hold_q   <= axi_cfg.w_data;
                             default: ; // lecture seule
                         endcase
                         cw_idx_q <= cw_idx_q + 1'b1;
@@ -543,10 +562,36 @@ module accel_wrap #(
     assign axi_dma.ar_ss_id_valid = 1'b0;
     assign axi_dma.ar_substream_id= 20'd0;
 
-    // Canal R — en mode 5 on retient volontairement r_ready pendant l'emission
-    // pour laisser grimper le compteur d'outstanding du sec_wrapper ; en mode 9,
-    // tout le temps, y compris en G_IDLE entre deux lancements.
-    assign axi_dma.r_ready = !(hold_r && (issuing || hold_r_all));
+    // Canal R — en mode 5 on retient r_ready pendant l'emission pour laisser
+    // grimper le compteur d'outstanding du sec_wrapper ; en mode 9, tout le
+    // temps, y compris en G_IDLE entre deux lancements, MAIS pendant une fenetre
+    // BORNEE seulement. Passe la fenetre, r_ready redevient celui du mode 5 (haut
+    // sauf pendant l'emission) : l'aval se vide et le coeur recupere. Sans cette
+    // borne, la retention bloque le canal R partage jusqu'a la DDR et gele le SoC.
+    //
+    //  oev_hold_eff : la fenetre effective, registre 0x60 ou valeur de synthese.
+    //  oev_hold_q   : cycles ecoules depuis l'entree en mode 9 ; remis a zero des
+    //                 que le mode quitte 9 (la relache du firmware). Il sature a
+    //                 la fenetre, donc un seul comparateur suffit.
+    logic [31:0] oev_hold_eff;
+    assign oev_hold_eff = (reg_hold_q[31:0] != 32'h0) ? reg_hold_q[31:0]
+                                                      : OEV_HOLD_CYCLES[31:0];
+
+    logic [31:0] oev_hold_q;
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni)
+            oev_hold_q <= 32'h0;
+        else if (reg_mode_q[3:0] != 4'd9)
+            oev_hold_q <= 32'h0;
+        else if (oev_hold_q < oev_hold_eff)
+            oev_hold_q <= oev_hold_q + 32'h1;
+    end
+
+    // hold_r_all ne tient plus r_ready bas que tant que la fenetre court.
+    logic hold_all_eff;
+    assign hold_all_eff = hold_r_all && (oev_hold_q < oev_hold_eff);
+
+    assign axi_dma.r_ready = !(hold_r && (issuing || hold_all_eff));
 
     logic b_fire, r_fire;
     assign b_fire = axi_dma.b_valid && axi_dma.b_ready;

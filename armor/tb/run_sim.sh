@@ -269,6 +269,7 @@ run_one() {
     [[ -n "${OEV_K:-}" ]]     && args+=("-testplusarg" "OEV_K=$OEV_K")
     [[ -n "${ATK_COUNT:-}" ]] && args+=("-testplusarg" "ATK_COUNT=$ATK_COUNT")
     [[ -n "${MAXOUTS:-}" ]]   && args+=("-testplusarg" "MAXOUTS=$MAXOUTS")
+    [[ -n "${OEV_HOLD:-}" ]]  && args+=("-testplusarg" "OEV_HOLD=$OEV_HOLD")
     # GUARD_MS=<n> : garde-fou global de la simulation, en ms (defaut 2). A
     # relever avec DN_WLAT, sinon la campagne s'arrete avant la fin.
     [[ -n "${GUARD_MS:-}" ]] && args+=("-testplusarg" "GUARD_MS=$GUARD_MS")

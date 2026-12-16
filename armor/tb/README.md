@@ -649,6 +649,22 @@ lancement finit sur le timeout de l'accélérateur (2 000 cycles au banc, 65 536
 sur carte), d'où une pause bien supérieure aux 255 cycles de la purge. Repasser
 en mode 0 rend `r_ready`.
 
+**Fenêtre de rétention bornée (`OEV_HOLD`, registre `0x60`, 2026-12-16).** Sur
+carte, une rétention sans fin bloque le canal R partagé jusqu'à la DDR et gèle
+tout le SoC (le cœur ne reçoit plus ses lectures ; cf. `doc/REPRENDRE.md` §0,
+entrée du 16/12). `r_ready` n'est donc tenu à 0 que pendant `OEV_HOLD` cycles
+(0 = `OEV_HOLD_CYCLES`, défaut de synthèse 16 384) ; passé ce délai le maître
+rend `r_ready`, l'aval se vide et le cœur récupère. Plusarg `OEV_HOLD=<cyc>` au
+banc, écrit dans `0x60` avant la campagne ; `0` garde la valeur du DUT.
+
+Choix de la fenêtre. Trop courte (`OEV_HOLD` ≪ timeout de lancement), chaque
+lancement se vide avant le suivant : l'occupation réelle plafonne à `ATK_COUNT`,
+l'attaque est neutralisée par la borne elle-même (utile pour la sécurité, mais
+ne montre plus le contournement). Assez longue pour couvrir plusieurs lancements
+mais sous le seuil de gel : l'occupation s'accumule jusqu'à son pic, figé dans
+`0x40[47:40]`, puis relâche. Le défaut 16 384 (≈ 8 lancements au banc) laisse le
+pic se former puis se vider.
+
 L'aval du banc ne gardait qu'une lecture : `DN_AROUT=<n>` lui en fait garder `n`
 (défaut 1, identique au bit près à l'aval historique : `./run_sim.sh 3` inchangé
 sur les quatre configurations, aval historique ou réaliste, avec ou sans
@@ -667,3 +683,9 @@ sur les quatre configurations, aval historique ou réaliste, avec ou sans
 L'occupation monte de `ATK_COUNT` par lancement (7, 14, … 70) ; le registre
 d'observation `0x40[47:40]` suit exactement le comptage du banc. La relâche
 vide l'aval en moins de 70 cycles.
+
+Ce tableau est pris sans `OEV_HOLD` (défaut 16 384 ≫ durée de campagne) : le
+contournement se forme en entier. Avec une fenêtre courte, par ex.
+`OEVADE=1 DN_AROUT=70 OEV_HOLD=800 ./run_sim.sh 3`, l'occupation réelle reste à
+`ATK_COUNT` (relâche à chaque lancement) et le verdict par défaut devient
+`CONTENU` — attendu, la borne a neutralisé l'accumulation.
