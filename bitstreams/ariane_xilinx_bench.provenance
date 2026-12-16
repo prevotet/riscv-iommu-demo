@@ -1,12 +1,12 @@
 profil          : bench
-commit          : bbc885e4f38dc4a39d720acba5c56533821986aa
-commit court    : bbc885e
+commit          : b8815f3f0bc06369389caed01b9416a5a2fa1695
+commit court    : b8815f3
 branche         : outs-fix
 sous-module cva6: 88a07a837dba4b1b901adb69b56e9a94990f7ba3
-date            : 2026-12-16T09:04:26+01:00
+date            : 2026-12-16T17:13:46+01:00
 vivado          : 2022.2
-empreinte RTL   : fbf1e8b50937da67bfa169f37f53d61d683e71046b81e46ca4582f60d54c10e5
-sha256 du .bit  : cc2a0b4e05f9eaf1ba5ad6c57e187ef6669f15ef96c346af9219d4e716fa7122
-timing          : WNS 0.177 ns, 0 endpoint(s) en faute (WHS 0.054 ns)
-surface         : 109747 LUT, 74660 bascules (sur 203800 / 407600)
-wrappers ARMOR  : i_sec_wrap2 2970 LUT/2116 FF, i_sec_wrap1 2936 LUT/2116 FF
+empreinte RTL   : f1e5589ad7a9b7dd76a207e51c2ed59de06a28fb391328fc667101b045d53e3f
+sha256 du .bit  : 85ee8886f076cda5a011e5da98afae4c9d6d111b5635d4b71635ebc5c4657a08
+timing          : WNS 0.177 ns, 0 endpoint(s) en faute (WHS 0.034 ns)
+surface         : 109947 LUT, 74857 bascules (sur 203800 / 407600)
+wrappers ARMOR  : i_sec_wrap2 2968 LUT/2116 FF, i_sec_wrap1 2940 LUT/2116 FF
