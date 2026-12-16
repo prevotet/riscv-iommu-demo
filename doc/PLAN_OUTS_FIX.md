@@ -125,6 +125,32 @@ wrapper.
 
 ### 4.2 Firmware (`bao-baremetal-guest/src/bench_runner.c`)
 
+**Fait le 2026-12-16** (compilé, non joué : il exige le v20) :
+- `-DARMOR_OUTSFIX=1` → `WRAP_CTRL_OUTSFIX` (CTRL[14]) sur les deux wrappers ; la ligne
+  `# ARMOR arme` annonce `OUTSFIX=` ; la relecture `# ARMOR CTRL relu` attend `0x4331`.
+- `# ARMORCNT` se termine par `dnoccmax=` (0x40[47:40]) ; les analyseurs existants lisent
+  par clé et ne sont pas touchés. Lit 0 sur un v19 : « non mesuré ».
+- `-DBENCH_OUTS_EVADE` → `run_oevade()`, joué après BELOW, avant tout spoof. K = 0, 1, 2, 3,
+  5, 10 (K = 0 : le LHA seul, référence de la même session), `OEV_ROUNDS` tours (3), fond LHA
+  relancé à chaque ligne, relevé avant la relâche. Une ligne
+  `# OEVADE,<tour>,K=,cnt=,D=..U=,ep_o=,outsmax=,dnoccmax=,lha_n=,cytx=,txmin=,txmax=,lha_to=,cyc=`
+  par ligne. `lha_to` = delta de BLOCKED_CNT du LHA (0x30). Sonde de capacité en tête :
+  CTRL[14] doit se relire, sinon le scénario est sauté (le MAGIC n'a pas changé, il ne
+  distingue pas v19 et v20).
+- Lecture obligatoire (CONFIG bit0 = 1) : `G_IDLE` choisit AW ou AR sur CONFIG, pas sur le
+  mode.
+- **Point relevé en passant, NON vérifié** : SC03 (`bench_runner.c`, `run_scenario("SC03-OUTS",
+  …, /*cfg*/0, …)`) et les lignes O15/O2C de BELOW jouent le mode 5 avec CONFIG = 0. D'après le
+  RTL d'`accel_wrap`, chaque lancement émet alors une écriture puis `n_req − 1` lectures, et
+  `G_DRAIN` attend `n_req` réponses R. Le banc, lui, joue SC03 en lecture (`is_read = 1`).
+  Effet sur les verdicts et les latences publiés non évalué ; à regarder au banc
+  (`campaign_step` SC03 avec `is_read = 0`) avant toute conclusion. Ne touche pas l'article
+  (section 0).
+- Borne calibrée : `-DARMOR_MAXOUTS=3 -DOEV_CNT=2`.
+- `tools/campagne.sh` ne compare pas `cfg=` ni CTRL à une valeur attendue : il les imprime
+  (`cfg=` est la relecture de 0x110, CTRL la colonne `w1=`). Rien à adapter ; lire `w1=0x4331`
+  pour C. Les lignes `# OEVADE` se lisent dans le journal (`grep '^# OEVADE'`).
+
 - `-DARMOR_OUTSFIX=1` → bit 14 de CTRL (sur le modèle de `ARMOR_RFMCNT`, `WRAP_CTRL_RFMCNT`).
   CTRL relu attendu : `0x4331` au lieu de `0x331`. **`tools/campagne.sh` contrôle `cfg=`** :
   adapter l'attendu, sinon la campagne est marquée à jeter.

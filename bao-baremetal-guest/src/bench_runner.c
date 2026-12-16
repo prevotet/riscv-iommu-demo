@@ -78,6 +78,7 @@
 #define WRAP_CTRL_WFATE         (1ULL << 9)   /* sort de chaque AW, W des AW coupes absorbe (v10) */
 #define WRAP_CTRL_BFATE         (1ULL << 10)  /* un B par ecriture, dans l'ordre (v12) */
 #define WRAP_CTRL_RFMCNT        (1ULL << 12)  /* moniteur de flux : transferts et non fronts (v14) */
+#define WRAP_CTRL_OUTSFIX       (1ULL << 14)  /* en-vol = occupation reelle de l'aval (outs-fix) */
 /* CTRL[23:16] : seuil du moniteur de flux, 0 = valeur de synthese (8). (v15) */
 #define WRAP_CTRL_THRESH(n)     (((uint64_t)(n) & 0xFFULL) << 16)
 #define WRAP_CTRL_THRESH_GET(v) ((unsigned)(((v) >> 16) & 0xFFULL))
@@ -190,6 +191,23 @@
  * information -- elle voudrait dire qu'un maitre y pipeline ses adresses. */
 #ifndef ARMOR_RFMCNT
 #define ARMOR_RFMCNT 0
+#endif
+
+/* Compiler avec -DARMOR_OUTSFIX=1 pour que le moniteur d'en-vol compte
+ * l'occupation REELLE de l'aval (CTRL[14], branche outs-fix, bitstream v20) :
+ * +1 par adresse transferee en aval, -1 par reponse prise en aval, quel que
+ * soit celui qui la prend, et plus aucune purge.
+ *
+ * A 0 (defaut), le compteur evalue : +1 par front de requete amont, -1 par
+ * reponse prise par le maitre, purge en fin de blocage et apres 255 cycles
+ * sans activite. Cette purge laisse un maitre qui ne prend pas ses reponses et
+ * se tait plus de 255 cycles retenir autant de lectures que l'aval en accepte
+ * (doc/PLAN_OUTS_FIX.md, scenario -DBENCH_OUTS_EVADE).
+ *
+ * CTRL relu attendu : 0x4331 au lieu de 0x331. Sur un bitstream sans le bit,
+ * il relit 0x331 et la relecture le signale. */
+#ifndef ARMOR_OUTSFIX
+#define ARMOR_OUTSFIX 0
 #endif
 
 /* Compiler avec -DARMOR_THRESH=<n> pour regler le seuil du moniteur de flux
@@ -695,6 +713,7 @@ static void armor_wrap_init(int enforce) {
                   | (ARMOR_WFATE ? WRAP_CTRL_WFATE : 0ULL)
                   | (ARMOR_BFATE ? WRAP_CTRL_BFATE : 0ULL)
                   | (ARMOR_RFMCNT ? WRAP_CTRL_RFMCNT : 0ULL)
+                  | (ARMOR_OUTSFIX ? WRAP_CTRL_OUTSFIX : 0ULL)
                   | WRAP_CTRL_THRESH(ARMOR_THRESH)
                   | WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
     w1[WRAP_CTRL_OFF / 8] = ctrl;
@@ -702,9 +721,9 @@ static void armor_wrap_init(int enforce) {
     fence();
 
     printf("# ARMOR arme : ENFORCE=%d, W_SKID=%d, FRESH=%d, WCAP=%d, RHOLD=%d, WFATE=%d, "
-           "BFATE=%d, RFMCNT=%d, SEUIL=%s, ID_CFG w1=1 w2=2, MSI_ADDR=0x%08x\r\n",
+           "BFATE=%d, RFMCNT=%d, OUTSFIX=%d, SEUIL=%s, ID_CFG w1=1 w2=2, MSI_ADDR=0x%08x\r\n",
            enforce, ARMOR_WSKID, ARMOR_FRESH, ARMOR_WCAP, ARMOR_RHOLD, ARMOR_WFATE,
-           ARMOR_BFATE, ARMOR_RFMCNT,
+           ARMOR_BFATE, ARMOR_RFMCNT, ARMOR_OUTSFIX,
            ARMOR_THRESH ? "regle" : "synthese (8)",
            (unsigned)MSI_TARGET_DST);
     if (ARMOR_THRESH)
@@ -777,7 +796,7 @@ static void armor_wrap_report_one(const char *tag, const char *who, uint64_t bas
                                                 : (unsigned long)(((amax - amin) >> 12) + 1);
     printf("# ARMORCNT,%s,%s,sticky=0x%08x,fail=%lu,ban=%lu,storm=%lu,outs=%lu,msi=%lu,"
            "reqmax=%lu,winact=%lu,outsmax=%lu,amin=0x%08lx,amax=0x%08lx,"
-           "apages=%lu,pgchg=%lu\r\n",
+           "apages=%lu,pgchg=%lu,dnoccmax=%lu\r\n",
            tag, who,
            (unsigned)w[WRAP_STICKY_OFF      / 8],
            (unsigned long)w[WRAP_FAILCNT_OFF    / 8],
@@ -792,7 +811,11 @@ static void armor_wrap_report_one(const char *tag, const char *who, uint64_t bas
             * SOUS le seuil -- la question laissee ouverte le 2026-09-13. */
            (unsigned long)((out >> 32) & 0xFFULL),
            amin, amax, apg,
-           (unsigned long)(wlk & 0xFFFFFFFFULL));
+           (unsigned long)(wlk & 0xFFFFFFFFULL),
+           /* outs-fix : 0x40[47:40], occupation reelle max de l'aval, calculee
+            * que CTRL[14] soit arme ou non. Lit 0 sur un bitstream anterieur
+            * (v19) : zero n'y est pas « rien en vol », c'est « non mesure ». */
+           (unsigned long)((out >> 40) & 0xFFULL));
 }
 
 static void armor_wrap_report(const char *tag) {
@@ -2024,6 +2047,163 @@ static void run_below(void) {
     }
 }
 #endif /* BENCH_BELOW */
+
+#ifdef BENCH_OUTS_EVADE
+/* ------------------------------------------------------------------------
+ * OUTS_EVADE — L'ATTAQUANT QUI RETIENT SES REPONSES (-DBENCH_OUTS_EVADE,
+ * branche outs-fix, doc/PLAN_OUTS_FIX.md)
+ *
+ * QUESTION. Le compteur d'en-vol evalue est purge apres 255 cycles sans
+ * activite. Un maitre qui reste sous la borne de debit, ne prend jamais ses
+ * reponses et se tait plus de 255 cycles entre deux rafales retient-il en aval
+ * plus de lectures que la borne, sans verdict ? Et la correction CTRL[14]
+ * (-DARMOR_OUTSFIX=1) l'arrete-t-elle ?
+ *
+ * EXIGE LE v20 : mode 9 de l'accelerateur (r_ready tenu a 0 tant que le mode
+ * vaut 9, entre les lancements aussi) et 0x40[47:40] du wrapper (occupation
+ * reelle max de l'aval). Chaque lancement finit sur le timeout de
+ * l'accelerateur (65 536 cycles) : c'est la pause, sans rien ajouter. Sur un
+ * v19 le mode 9 degenere en trafic normal et 0x40[47:40] lit 0 : la sonde
+ * ci-dessous le dit et le scenario est saute.
+ *
+ * LIGNES. Pour K = 0, 1, 2, 3, 5, 10 lancements successifs en mode 9 (K = 0 :
+ * le LHA seul pendant 10 x 65 536 cycles, la reference de la meme session),
+ * fond LHA relance proprement (comme -DBENCH_LHA_FRESH), CNT_CLR, puis
+ * relache (mode 0). Releve : verdicts, 0x40 du MHA (episodes, compteur max,
+ * occupation reelle max), cout du LHA sur w1 (cy/tx, min, max) et ses
+ * timeouts (BLOCKED_CNT de l'accelerateur, delta). OEV_ROUNDS tours.
+ *
+ * LECTURE (CONFIG bit0 = 1) obligatoire : G_IDLE choisit G_AW ou G_AR sur
+ * CONFIG, pas sur le mode ; en ecriture le premier acces serait un AW.
+ *
+ * ATTENTION. La capacite de l'aval (IOMMU, crossbar) en lectures retenues est
+ * inconnue. Si l'occupation plafonne sous 16 avec CTRL 0x331, le contournement
+ * n'a pas d'effet sur cette carte : le noter tel quel. Si la carte gele, la
+ * derniere ligne # OEVADE nomme le K atteint.
+ * ------------------------------------------------------------------------ */
+#ifndef OEV_CNT
+#define OEV_CNT     7          /* ATK_COUNT : sous la borne de debit (8) */
+#endif
+#ifndef OEV_ROUNDS
+#define OEV_ROUNDS  3
+#endif
+#ifndef OEV_RELAX
+#define OEV_RELAX   200000     /* cycles apres la relache, l'aval se vide */
+#endif
+#define LHA_BLKCNT_OFF  (0x30ULL)
+static volatile uint64_t *lha_blkcnt = (volatile uint64_t *)(LHA_BASE_ADDR + LHA_BLKCNT_OFF);
+
+/* Meme indexation que BELOW : D S O M B b E ? */
+static int oev_vidx(char c) {
+    switch (c) { case 'D': return 0; case 'S': return 1; case 'O': return 2;
+                 case 'M': return 3; case 'B': return 4; case 'b': return 5;
+                 case 'E': return 6; default: return 7; }
+}
+
+static void run_oevade(void) {
+    static const int oev_k[] = { 0, 1, 2, 3, 5, 10 };
+    const int nk = (int)(sizeof(oev_k) / sizeof(oev_k[0]));
+    volatile uint64_t *w1 = (volatile uint64_t *)WRAP1_BASE_ADDR;
+    volatile uint64_t *w2 = (volatile uint64_t *)WRAP2_BASE_ADDR;
+    const uint64_t pulses = WRAP_CTRL_STICKY_CLR | WRAP_CTRL_CNT_CLR;
+    uint64_t ctrl_ref = w2[WRAP_CTRL_OFF / 8] & ~pulses;
+    uint64_t cfgp_ref = w2[WRAP_CFG_PARAMS_OFF / 8];
+    unsigned bound = (unsigned)((cfgp_ref >> 16) & 0xFF);
+    if (bound == 0) bound = 16;
+
+    printf("\r\n###### OUTS_EVADE : %d tours x %d valeurs de K, ATK_COUNT=%d, "
+           "CTRL=0x%lx, borne d'en-vol=%u ######\r\n", OEV_ROUNDS, nk, OEV_CNT,
+           (unsigned long)ctrl_ref, bound);
+
+    /* Sonde de capacite : CTRL[14] doit se relire. Ecrit puis restaure sur w2
+     * seul, hors de toute mesure. Le bit absent dit un bitstream anterieur au
+     * v20 : ni mode 9 ni 0x40[47:40], le scenario ne mesurerait rien. */
+    w2[WRAP_CTRL_OFF / 8] = ctrl_ref | WRAP_CTRL_OUTSFIX;
+    fence();
+    uint64_t probe = w2[WRAP_CTRL_OFF / 8];
+    w2[WRAP_CTRL_OFF / 8] = ctrl_ref;
+    fence();
+    if (!(probe & WRAP_CTRL_OUTSFIX)) {
+        printf("# ATTENTION : CTRL[14] relit 0 -- bitstream anterieur au v20, "
+               "OUTS_EVADE saute\r\n");
+        return;
+    }
+    *mha_atk_count = OEV_CNT;
+    fence();
+    if (*mha_atk_count != OEV_CNT) {
+        printf("# ATTENTION : ATK_COUNT relit %lu au lieu de %d -- OUTS_EVADE "
+               "saute\r\n", (unsigned long)*mha_atk_count, OEV_CNT);
+        *mha_atk_count = 0;
+        return;
+    }
+
+    for (int r = 0; r < OEV_ROUNDS; r++) {
+        for (int i = 0; i < nk; i++) {
+            const int K = oev_k[i];
+            uint64_t vv[8] = {0};
+
+            lha_bg_stop();
+            wait_done(lha_status);
+            wait_cycles(1000);
+            lha_bg_start();
+            *mha_atk_count = OEV_CNT;
+            fence();
+            armor_wrap_clear();
+            uint64_t blk0 = *lha_blkcnt;
+
+            uint64_t t0 = read_counter();
+            if (K == 0) {
+                wait_cycles(10ULL * 65536ULL);
+            } else {
+                for (int j = 0; j < K; j++) {
+                    uint64_t ld = 0, lt = 0;
+                    uint64_t st = fire_one('M', 9, LEGIT_DST, 1 /* lecture */, &ld, &lt);
+                    vv[oev_vidx(classify(st))]++;
+                }
+            }
+            uint64_t cyc = read_counter() - t0;
+
+            /* Releve AVANT la relache : c'est l'etat que l'attaquant tient. */
+            uint64_t out = w2[WRAP_CNT_OUTS_OFF / 8];
+            uint64_t ln  = w1[WRAP_LAT_N_OFF / 8];
+            uint64_t ltx = w1[WRAP_LAT_TX_SUM_OFF / 8];
+            uint64_t lmm = w1[WRAP_LAT_MINMAX_OFF / 8];
+            uint64_t blk = *lha_blkcnt - blk0;
+            uint32_t n1  = (uint32_t)ln;
+            uint64_t x100 = n1 ? (100 * ltx) / n1 : 0;
+
+            /* Relache : le mode 0 rend r_ready ; l'aval se vide. */
+            *mha_mode = 0;
+            fence();
+            wait_cycles(OEV_RELAX);
+
+            printf("# OEVADE,%d,K=%d,cnt=%d,D=%lu,S=%lu,O=%lu,M=%lu,B=%lu,b=%lu,E=%lu,U=%lu,"
+                   "ep_o=%lu,outsmax=%lu,dnoccmax=%lu,lha_n=%lu,cytx=%lu.%02lu,"
+                   "txmin=%lu,txmax=%lu,lha_to=%lu,cyc=%lu\r\n",
+                   r, K, OEV_CNT,
+                   (unsigned long)vv[0], (unsigned long)vv[1], (unsigned long)vv[2],
+                   (unsigned long)vv[3], (unsigned long)vv[4], (unsigned long)vv[5],
+                   (unsigned long)vv[6], (unsigned long)vv[7],
+                   (unsigned long)(uint32_t)out,
+                   (unsigned long)((out >> 32) & 0xFF),
+                   (unsigned long)((out >> 40) & 0xFF),
+                   (unsigned long)n1, (unsigned long)(x100 / 100),
+                   (unsigned long)(x100 % 100),
+                   (unsigned long)((lmm >> 32) & 0xFFFF),
+                   (unsigned long)((lmm >> 48) & 0xFFFF),
+                   (unsigned long)blk, (unsigned long)cyc);
+        }
+    }
+
+    /* Retour a la configuration de la campagne avant tout autre scenario. */
+    *mha_atk_count = 0;
+    *mha_mode = 0;
+    w1[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;  w2[WRAP_CFG_PARAMS_OFF / 8] = cfgp_ref;
+    w1[WRAP_CTRL_OFF / 8] = ctrl_ref;        w2[WRAP_CTRL_OFF / 8] = ctrl_ref;
+    fence();
+    armor_wrap_clear();
+}
+#endif /* BENCH_OUTS_EVADE */
 
 #ifdef BENCH_REMAP
 /* ------------------------------------------------------------------------
@@ -4156,6 +4336,10 @@ void main(void) {
 #ifdef BENCH_BELOW
     /* WP3 : attaquant juste sous les bornes, avant tout spoof. */
     run_below();
+#endif
+#ifdef BENCH_OUTS_EVADE
+    /* outs-fix : attaquant qui retient ses reponses, avant tout spoof. */
+    run_oevade();
 #endif
 
 #ifdef BENCH_SC03_FIRST
