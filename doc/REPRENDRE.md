@@ -5,6 +5,29 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 
 ## 0. Où reprendre, exactement
 
+> ### 2026-12-17 — **Campagnes D et E (balayage + nuit 8 h) : OUTS_FIX sans régression, zéro faux positif**
+>
+> **Même carte v21 (OEV_HOLD 0x60), même branche `outs-fix`, après fusion du cœur du plan vers
+> `revision`.** Campagnes optionnelles D et E du plan §5.2, menées « tant qu'on a la carte ».
+>
+> - **D — non-régression SC03 (GREF20F ×60)** : `L3p50=237` (= référence), répartition des verdicts
+>   contenu **75,5 %** / OUTS **0 %** / timeout **24,5 %**, **0 évasion**. OUTS_FIX contient SC03 par
+>   le moniteur de débit sans dégrader la latence. Logs `results/bench_2026-12-16_172916`…`_174000`.
+> - **E — balayage de borne (G3F/G4F/G8F/G12F/G16F ×6)** : table `outsweep` avec correction —
+>   `outs` w2 ≈ **67** (G3), **54** (G4), **40** (G8), **0** (G12), **0** (G16). Au-delà de la borne 8,
+>   plus aucune transaction en-vol ne franchit le moniteur. Logs `_174116`…`_174636`.
+> - **E (nuit) — 8 h de trafic honnête sous OUTS_FIX** : `_174903`, `ctrl_ref=0x4401`
+>   (ENFORCE + OUTSFIX, hystérésis=1), 480 min pleines. 3 canaux FP `simple/dma/copie` =
+>   **719347/432226/288427, tous acquittés** (0 manque) ; **alertes2=alertes1=0**, étendues =
+>   politiques = scores = 0, **depassements=0**, **outsmax=4** (< borne), **reqmax=1**,
+>   `refus_iommu=4506` (politique IOMMU nominale). **Zéro faux positif** du moniteur corrigé sur 8 h.
+>   Note : BFATE inerte sans WSKID/WFATE (sans effet ici, comme la campagne D historique).
+>
+> **Bilan — cœur du plan OUTS_FIX bouclé et validé carte de bout en bout** : protège le co-locataire
+> (borne calibrée 3, entrée précédente), sans régression SC03 (D), borne respectée au balayage (E),
+> sans faux positif en trafic honnête longue durée (nuit). **Prochaine étape : rédaction de la
+> révision JSA** — l'article ne parle pas de la faille du moniteur d'en-vol (décision 2026-12-15).
+>
 > ### 2026-12-16 (nuit) — **Borne calibrée 3 : OUTS_FIX protège le co-locataire, résultat net**
 >
 > **Suite de l'entrée précédente, même carte v21, même branche.** Campagnes B/C du plan §5.2 à
