@@ -186,10 +186,14 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > (valeurs 0x331, voisines du 0x731). Article `629788b`. Tables 8 et 12 gardent le lot du 19/09.
 > NB : le lot REFF interrompu (0x731, `_2356*`–`_2357*`) n'est pas versionné, à ignorer.
 >
-> **tbl:below, valeurs retenues** : `BELOW3`, 12 campagnes (`_2340*` à `_2344*`), fond relancé à
-> chaque tranche. NONE 38,15 ; R7 36,46 (pic 7, 0 verdict) ; **O15R 2 397 (×63), 0 verdict, pic 11** ;
-> O15 252 [170–344] (×6,6), 21 % STORM ; O2C 34,33, 2,7 % OUTS ; M31 / M31R 37,2, verdict à chaque
-> lancement (débit, puis en-vol). Le LHA n'expire que dans O15/O15R (120/120), jamais ailleurs (0/120).
+> **tbl:below, valeurs publiées** (vérifié le 2026-12-23 avec `tools/below.py`) : lot **`GBELOW`** de
+> `results/mesures_2026-12-05_lhafresh_0x331.csv`, 12 campagnes (`bench_2026-12-05_000253` à `_000614`),
+> CTRL 0x331 comme GREF, fond relancé à chaque tranche. NONE 38,11 ; R7 36,46 (pic 7, 0 verdict) ;
+> **O15R 2 392 (×63), 0 verdict, pic 11** ; O15 246 [158–341] (×6,5), 21 % STORM ; O2C 34,33, 2,8 % OUTS ;
+> M31 / M31R 37,7, verdict à chaque lancement (débit, puis en-vol). Le LHA n'expire que dans O15/O15R
+> (120/120), jamais ailleurs (0/120). Ce sont les chiffres de l'article et de la lettre (R3.2).
+> Le lot `BELOW3` (`_2340*` à `_2344*`, 12 campagnes) donne des valeurs voisines (NONE 38,15 ; O15R 2 397 ;
+> O15 252 [170–344] ; O2C 2,7 % ; M31 37,2) mais **n'est pas celui publié** : ne pas le citer.
 > Corriger `accel_wrap` (compter les R-last, vider avant relance) demande un v20 : pas fait.
 
 > ### 2026-12-04 — **RÉVISION JSA-D-26-02130, branche `revision` : WP1, WP2, et le retrait d'AW corrigé au banc**
