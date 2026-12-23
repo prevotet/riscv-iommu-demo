@@ -183,7 +183,10 @@ ne dit rien de la chaîne de bench, et que tout le reste vivait dans les message
 > (celui du lot publié, PAS 0x731) : `results/mesures_2026-12-05_lhafresh_0x331.csv`. GREF ×60 :
 > SC03 contenu 71,30 ± 1,43 % (publié 27,5), en-vol seul 12,17 ± 1,25 % (3,2), timeout 28,7 %,
 > Lp50 237, w1 38–47 cy/tx (ENF0 : 45). Balayage G3..G16 → tbl:outsweep. GBELOW → tbl:below
-> (valeurs 0x331, voisines du 0x731). Article `629788b`. Tables 8 et 12 gardent le lot du 19/09.
+> (valeurs 0x331, voisines du 0x731). Article `629788b`. ~~Tables 8 et 12 gardent le lot du 19/09.~~
+> **Périmé (corrigé le 2026-12-23)** : depuis le 06/12, tbl:latency et tbl:extent viennent aussi de
+> GREF (lot du 05/12) ; l'article le dit (« the 60 campaigns of the second lot »). Seules les lignes
+> usurpation, tempête et MSI de tbl:detection restent sur le lot du 19/09 (REF60).
 > NB : le lot REFF interrompu (0x731, `_2356*`–`_2357*`) n'est pas versionné, à ignorer.
 >
 > **tbl:below, valeurs publiées** (vérifié le 2026-12-23 avec `tools/below.py`) : lot **`GBELOW`** de
